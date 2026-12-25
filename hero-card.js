@@ -14,9 +14,6 @@
 // En double définition pour rester nette sur un écran de téléphone comme à
 // l'impression. En JPEG (moins d'1 Mo en 4:5) : en PNG, les dégradés et le
 // grain pesaient plus de 9 Mo, au ras de la limite d'envoi de Discord.
-// Le reflet holographique de l'atelier s'enregistre aussi en vidéo de 5 s
-// (captureStream + MediaRecorder) : MP4 quand le navigateur sait en faire,
-// WebM sinon.
 //
 // La carte se nourrit de la fiche OUVERTE : identité et combat se lisent dans
 // le DOM, et les armes arrivent déjà calculées par window.HeroCardArmes(),
@@ -931,7 +928,6 @@
     // réglages et l'export. Tout l'atelier prend les couleurs du style choisi.
     // =====================================================
     const RARETES = { offert: 'Offert', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
-    const LIBELLE_VIDEO = '🎬 Vidéo holographique';
     let modal = null, cv = null, d = null, reglages = null, minuteur = null, jetonVignettes = 0, filtre = 'tous';
     const rgb = (c) => c.map(Math.round).join(',');
     const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
@@ -1009,7 +1005,6 @@
                         <button type="button" class="hc2-btn hc2-principal" data-hc="telecharger">⬇ Télécharger la carte</button>
                         <button type="button" class="hc2-btn" data-hc="partager" hidden>↗ Partager</button>
                         <button type="button" class="hc2-btn" data-hc="copier" hidden>📋 Copier</button>
-                        <button type="button" class="hc2-btn hc2-video" data-hc="video">${LIBELLE_VIDEO}</button>
                     </div>
                     <p class="hc2-note" id="hc-note">Image 2160 × 2700 px, fabriquée sur ton appareil. Ton cadre de portrait s’applique aux styles offerts.</p>
                 </aside>
@@ -1038,7 +1033,6 @@
             if (act.dataset.hc === 'telecharger') telecharger();
             else if (act.dataset.hc === 'partager') partager();
             else if (act.dataset.hc === 'copier') copier();
-            else if (act.dataset.hc === 'video') video();
         });
         modal.querySelector('#hc-devise').addEventListener('input', (e) => {
             reglages.devise = e.target.value;
@@ -1156,7 +1150,7 @@
         modal.querySelector('#hc-note').textContent = `Image ${fmt.w * ECHELLE} × ${fmt.h * ECHELLE} px, fabriquée sur ton appareil. ${fmt.conseil}`;
     }
     async function changerFormat(id) {
-        if (!FORMATS[id] || id === reglages.format || enregistrement) return;
+        if (!FORMATS[id] || id === reglages.format) return;
         reglages.format = id;
         noter('dnd-hero-format', id);
         appliquerFormat();
@@ -1235,7 +1229,6 @@
 
     function fermer() {
         if (!modal) return;
-        if (enregistrement) enregistrement.annule = true;
         modal.classList.add('hidden');
         document.body.classList.remove('hc2-ouvert');
         jetonVignettes++;
@@ -1359,149 +1352,6 @@
         catch (e) { toast('Copie impossible ici — télécharge l’image à la place.'); }
     }
 
-    // =====================================================
-    // LA VIDÉO DU REFLET HOLOGRAPHIQUE (LOT 7.3)
-    // La carte déjà dessinée et, par-dessus, le reflet de l'atelier (le même que
-    // .hc2-holo) : un point de lumière qui décrit une boucle et une bande irisée
-    // qui glisse en travers. La boucle se referme : la vidéo peut tourner en rond
-    // sans à-coup. 1080 de large, la définition d'une story.
-    // =====================================================
-    const DUREE_VIDEO = 5000, IPS = 30;
-    let enregistrement = null;            // { annule } pendant qu'on enregistre
-
-    /** Ce que ce navigateur sait enregistrer : MP4 (H.264) d'abord, WebM sinon. null : rien. */
-    function formatVideo() {
-        if (typeof window.MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') return null;
-        if (typeof HTMLCanvasElement === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null;
-        const essais = [['video/mp4;codecs=avc1.42E01E', 'mp4'], ['video/mp4;codecs=avc1', 'mp4'],
-                        ['video/webm;codecs=vp9', 'webm'], ['video/webm;codecs=vp8', 'webm'], ['video/webm', 'webm'], ['video/mp4', 'mp4']];
-        for (const [type, ext] of essais) { try { if (MediaRecorder.isTypeSupported(type)) return { type, ext }; } catch (e) {} }
-        return null;
-    }
-
-    /** Une image de la vidéo : la carte, puis le reflet à l'instant t (0 → 1). */
-    function peindreReflet(ctx, base, w, h, t, force) {
-        const a = t * Math.PI * 2;
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-        ctx.drawImage(base, 0, 0, w, h);
-        if (!force) return;
-        ctx.save();
-        ctx.globalCompositeOperation = 'color-dodge';
-        ctx.globalAlpha = force;
-        const mx = w * (0.5 + 0.38 * Math.sin(a)), my = h * (0.42 + 0.26 * Math.sin(2 * a + 0.7));
-        const g = ctx.createRadialGradient(mx, my, 0, mx, my, Math.max(w, h) * 0.42);
-        g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-        // La bande irisée, inclinée à 115° comme dans l'atelier.
-        const ang = 115 * Math.PI / 180, ux = Math.sin(ang), uy = -Math.cos(ang);
-        const long = Math.hypot(w, h), dec = Math.sin(a) * long * 0.45;
-        const cx = w / 2 + ux * dec, cy = h / 2 + uy * dec;
-        const lg = ctx.createLinearGradient(cx - ux * long / 2, cy - uy * long / 2, cx + ux * long / 2, cy + uy * long / 2);
-        lg.addColorStop(0.18, 'rgba(255,80,190,0)'); lg.addColorStop(0.34, 'rgba(255,80,190,.24)');
-        lg.addColorStop(0.5, 'rgba(80,240,255,.24)'); lg.addColorStop(0.66, 'rgba(255,230,90,.24)'); lg.addColorStop(0.82, 'rgba(255,230,90,0)');
-        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
-        ctx.restore();
-    }
-
-    const informer = (titre, message) => (window.Dialogue
-        ? window.Dialogue.informer({ titre, message, icone: '🎬' })
-        : Promise.resolve(toast(message)));
-
-    async function video() {
-        if (enregistrement || !cv || !d) return;
-        const fv = formatVideo();
-        if (!fv) {
-            await informer('Vidéo impossible ici', 'Ce navigateur ne sait pas enregistrer de vidéo depuis une page. Télécharge l’image à la place, ou ouvre l’atelier dans un navigateur récent (Chrome, Edge, Firefox ou Safari).');
-            return;
-        }
-        const w = cv.width / ECHELLE, h = cv.height / ECHELLE;
-        const base = document.createElement('canvas');
-        base.width = w; base.height = h;
-        const bx = base.getContext('2d');
-        bx.imageSmoothingEnabled = true;
-        if ('imageSmoothingQuality' in bx) bx.imageSmoothingQuality = 'high';
-        bx.drawImage(cv, 0, 0, w, h);
-        const scene = document.createElement('canvas');
-        scene.width = w; scene.height = h;
-        const sx = scene.getContext('2d');
-        peindreReflet(sx, base, w, h, 0, 0);
-        let flux = null, rec = null;
-        try {
-            flux = scene.captureStream(IPS);
-            rec = new MediaRecorder(flux, { mimeType: fv.type, videoBitsPerSecond: 8000000 });
-        } catch (e) {
-            if (flux) flux.getTracks().forEach(p => p.stop());
-            await informer('Vidéo impossible ici', 'L’enregistrement n’a pas pu démarrer sur cet appareil. Télécharge l’image à la place.');
-            return;
-        }
-        const morceaux = [];
-        rec.ondataavailable = (e) => { if (e.data && e.data.size) morceaux.push(e.data); };
-        const arret = new Promise(ok => { rec.onstop = ok; });
-        const etat = enregistrement = { annule: false };
-        const bouton = modal.querySelector('[data-hc="video"]');
-        const rarete = styleParId(reglages.style).rarete;
-        const force = rarete === 'legendaire' ? 0.55 : rarete === 'offert' ? 0.2 : 0.34;
-        modal.classList.add('is-video');
-        modal.querySelectorAll('[data-hc-format], [data-hc="video"]').forEach(b => { b.disabled = true; });
-        rec.start(250);
-        const debut = performance.now();
-        await new Promise(fin => {
-            const image = () => {
-                const t = Math.min(1, (performance.now() - debut) / DUREE_VIDEO);
-                peindreReflet(sx, base, w, h, t, force);
-                bouton.textContent = `🎬 Enregistrement… ${Math.max(1, Math.ceil((1 - t) * DUREE_VIDEO / 1000))} s`;
-                if (t >= 1 || etat.annule || document.hidden) fin(); else requestAnimationFrame(image);
-            };
-            requestAnimationFrame(image);
-        });
-        const interrompu = etat.annule || document.hidden;
-        try { rec.stop(); } catch (e) { /* déjà arrêté */ }
-        await arret;
-        flux.getTracks().forEach(p => p.stop());
-        enregistrement = null;
-        modal.classList.remove('is-video');
-        modal.querySelectorAll('[data-hc-format], [data-hc="video"]').forEach(b => { b.disabled = false; });
-        bouton.textContent = LIBELLE_VIDEO;
-        if (interrompu) {
-            if (!etat.annule) toast('Enregistrement interrompu : garde l’atelier au premier plan pendant les 5 secondes.');
-            return;
-        }
-        const blob = new Blob(morceaux, { type: fv.type.split(';')[0] });
-        if (!blob.size) { await informer('La vidéo est vide', 'Cet appareil n’a rien enregistré. Télécharge l’image à la place.'); return; }
-        await proposerVideo(blob, fv.ext);
-    }
-
-    /** La vidéo est prête : la télécharger, ou la partager quand l'appareil sait le faire. */
-    async function proposerVideo(blob, ext) {
-        const nom = nomFichier().replace(/\.jpg$/, '-holo.' + ext);
-        let fichier = null, partage = false;
-        try { fichier = new File([blob], nom, { type: blob.type }); partage = !!(navigator.canShare && navigator.canShare({ files: [fichier] })); } catch (e) {}
-        const taille = blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(blob.size / 1024)) + ' Ko';
-        const choix = await window.Dialogue.choisir({
-            titre: 'Ta vidéo est prête', icone: '🎬', confirmer: 'Valider', annuler: 'Fermer',
-            message: `${ext.toUpperCase()} · ${DUREE_VIDEO / 1000} s · ${taille}`
-                + (ext === 'webm' ? '\nCe navigateur n’enregistre pas le MP4 : le WebM se lit sur ordinateur et sur Android, pas toujours sur iPhone.' : ''),
-            valeur: partage ? 'partager' : 'telecharger',
-            options: [
-                { valeur: 'telecharger', ico: '⬇', titre: 'Télécharger', detail: nom },
-                { valeur: 'partager', ico: '↗', titre: 'Partager', desactive: !partage,
-                  detail: partage ? 'Discord, messagerie, réseaux…' : 'Cet appareil ne sait pas partager une vidéo depuis le navigateur : télécharge-la.' }
-            ]
-        });
-        if (choix === 'telecharger') {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); a.download = nom;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            toast(`🎬 Vidéo enregistrée — ${nom}`);
-            document.dispatchEvent(new CustomEvent('carte:exportee'));
-        } else if (choix === 'partager') {
-            try { await navigator.share({ files: [fichier], title: d.nom, text: d.nom + ' — Bones & Blades' }); document.dispatchEvent(new CustomEvent('carte:exportee')); }
-            catch (e) { if (e && e.name !== 'AbortError') toast('Le partage a échoué — télécharge la vidéo à la place.'); }
-        }
-    }
-
     document.addEventListener('click', (e) => {
         if (e.target.closest('#btn-hero-card, #btn-menu-hero-card')) { e.preventDefault(); ouvrir(); }
     });
@@ -1558,7 +1408,6 @@
         },
         /** Chaque style, gagné ou non (la salle des trophées compte la collection). */
         collection: () => STYLES.map(x => ({ id: x.id, nom: x.nom, rarete: x.rarete || 'rare', gagne: disponible(x) })),
-        formatVideo,
         /** Le style qu'un exploit débloque, ou null : exploits.js s'en sert pour l'annoncer. */
         styleDe: (exploit) => { const x = STYLES.find(y => y.exploit === exploit); return x ? { id: x.id, nom: x.nom } : null; },
         /** Tous les exploits qui font gagner un style (sans doublon). */

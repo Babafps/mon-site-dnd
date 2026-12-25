@@ -140,18 +140,6 @@
         li.hidden = false;
     }
 
-    /** Arrivé par un lien de parrainage : la vitrine le dit (le code est gardé par auth.js). */
-    function montrerInvitation() {
-        const el = document.getElementById('vit-invitation');
-        if (!el) return;
-        let code = null;
-        try {
-            code = new URLSearchParams(location.search).get('parrain')
-                || (JSON.parse(localStorage.getItem('dnd-parrain') || 'null') || {}).code;
-        } catch (e) {}
-        el.hidden = !code;
-    }
-
     document.addEventListener('click', (e) => {
         const b = e.target.closest && e.target.closest('[data-vitrine]');
         if (!b) return;
@@ -169,14 +157,9 @@
             case 'regles':
                 pret(() => { if (window.RulesPage) window.RulesPage.open('vitrine-screen'); });
                 break;
-            case 'tarifs':
-                pret(() => { if (window.Pricing) window.Pricing.open('vitrine-screen'); });
-                break;
         }
     });
 
-    montrerInvitation();
-    pret(() => { montrerInvitation(); montrerSaison(); });
 
     window.Vitrine = { versConnexion, versVitrine };
 })();

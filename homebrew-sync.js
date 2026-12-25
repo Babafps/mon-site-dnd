@@ -32,7 +32,7 @@
     const now = () => new Date().toISOString();
     const client = () => window.SupaAuth?.client || null;
     const user = () => window.SupaAuth?.currentUser || null;
-    const allowed = () => !!user() && (window.Ent ? window.Ent.has('abonnement') : false);
+    const allowed = () => !!user();
 
     // --- L'ombre : {type/id: {h: empreinte, at: date}} ---
     function shadow() {
@@ -212,10 +212,9 @@
     function paintStatus() {
         const el = document.getElementById('hb-sync');
         if (!el) return;
-        const u = !!user(), abo = window.Ent ? window.Ent.has('abonnement') : false;
+        const u = !!user();
         let txt, cls;
         if (!u) { txt = '📴 Sur cet appareil seulement — connecte-toi pour retrouver ta bibliothèque ailleurs.'; cls = 'is-local'; }
-        else if (!abo) { txt = '📴 Sur cet appareil seulement — la synchronisation fait partie de l’abonnement. Rien n’est perdu : l’export reste gratuit.'; cls = 'is-local'; }
         else if (lastError) { txt = '⚠️ Synchronisation en attente : ' + lastError.message; cls = 'is-warn'; }
         else { txt = '☁️ Synchronisé avec ton compte.'; cls = 'is-ok'; }
         el.className = 'hb-sync ' + cls;
@@ -243,7 +242,6 @@
         armed = true;
         sync('connexion');
     }
-    document.addEventListener('entitlements:change', () => { arm(); paintStatus(); });
     document.addEventListener('DOMContentLoaded', () => { paintStatus(); setTimeout(arm, 1500); });
 
     window.HomebrewSync = {
@@ -252,7 +250,6 @@
         status: () => ({
             possible: allowed(),
             connecte: !!user(),
-            abonne: window.Ent ? window.Ent.has('abonnement') : false,
             suivies: Object.keys(shadow()).length,
             derniereErreur: lastError ? (lastError.message || String(lastError)) : null
         }),

@@ -172,7 +172,6 @@
 /* L'avatar : ce que Discord garde, en aperçu seulement (l'image exportée n'a pas ce cercle). */
 .hc2-cercle { display: none; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 1.5px dashed rgba(255,255,255,.6); box-shadow: 0 0 0 100vmax rgba(0,0,0,.3); }
 #hero-card-modal[data-format="1:1"] .hc2-cercle { display: block; }
-#hero-card-modal.is-video .hc2-video { box-shadow: 0 0 0 2px rgba(var(--hc-or), .65), 0 0 22px rgba(var(--hc-or), .45); }
 .hc-annonce-carte { position: relative; flex: 0 0 auto; width: 96px; aspect-ratio: 4 / 5; perspective: 700px; }
 .hc-annonce.entre .hc-annonce-pivot { transform: none; }
 .hc-annonce-pivot canvas, .hc-annonce-dos {

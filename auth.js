@@ -36,31 +36,12 @@ const AUTH_OAUTH = (function lireRetourOAuth() {
 const AUTH_RECOVERY   = location.hash.includes('type=recovery');
 const AUTH_LINK_ERROR = /error_code=otp_expired|error=access_denied/.test(location.hash);
 
-// Un lien de parrainage (`?parrain=CODE`, LOT 8.4) ou de tombe partagée
-// (`?tombe=JETON`, LOT 8.5) : gardé dès l'arrivée, il traverse la connexion,
-// l'inscription et la confirmation de l'adresse. L'adresse est nettoyée aussitôt
-// (le hash, que supabase-js lit, reste intact).
-(function garderLiensCommunaute() {
-    try {
-        const u = new URL(location.href);
-        const code = (u.searchParams.get('parrain') || '').trim().toUpperCase();
-        if (/^[A-HJ-NP-Z2-9]{8}$/.test(code)) localStorage.setItem('dnd-parrain', JSON.stringify({ code, date: Date.now() }));
-        const jeton = (u.searchParams.get('tombe') || '').trim().toLowerCase();
-        if (/^[0-9a-f]{64}$/.test(jeton)) localStorage.setItem('dnd-tombe-lien', JSON.stringify({ jeton, date: Date.now() }));
-        if (u.searchParams.has('parrain') || u.searchParams.has('tombe')) {
-            u.searchParams.delete('parrain');
-            u.searchParams.delete('tombe');
-            history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-        }
-    } catch (e) { /* stockage indisponible : le lien sera simplement ignoré */ }
-})();
-
 // =====================================================
 // NAVIGATION GLOBALE ENTRE ÉCRANS (routeur léger)
 // Tous les écrans plein page sont des .screen-view ; on bascule
 // .hidden.
 // =====================================================
-const APP_SCREENS = ['loading-screen', 'vitrine-screen', 'login-screen', 'home-screen', 'app-screen', 'rules-screen', 'homebrew-screen', 'legal-screen', 'pricing-screen'];
+const APP_SCREENS = ['loading-screen', 'vitrine-screen', 'login-screen', 'home-screen', 'app-screen', 'rules-screen', 'homebrew-screen', 'legal-screen'];
 window.navTo = function (id) {
     APP_SCREENS.forEach(s => {
         const el = document.getElementById(s);
@@ -114,21 +95,8 @@ window.SupaAuth = {
         return data;
     },
 
-    /** Le code du lien de parrainage suivi sur cet appareil, ou null. */
-    parrainEnAttente() {
-        try {
-            const o = JSON.parse(localStorage.getItem('dnd-parrain') || 'null');
-            return o && /^[A-HJ-NP-Z2-9]{8}$/.test(o.code) ? o.code : null;
-        } catch (e) { return null; }
-    },
-
     async signUpEmail(email, password) {
-        // Le code d'un lien de parrainage voyage avec l'inscription (LOT 8.4) : dans les
-        // métadonnées du compte, et dans l'adresse de retour du mail de confirmation.
-        const parrain = this.parrainEnAttente();
-        const { data, error } = await _supabase.auth.signUp(parrain
-            ? { email, password, options: { data: { parrain }, emailRedirectTo: location.origin + location.pathname + '?parrain=' + parrain } }
-            : { email, password });
+        const { data, error } = await _supabase.auth.signUp({ email, password });
         if (error) throw error;
         this.currentUser = data.user;
         return data;
@@ -160,13 +128,10 @@ window.SupaAuth = {
         }
     },
 
-    /** Où revenir : la page du site, sans personnage ouvert, avec le parrainage en
-     *  cours. Cette adresse doit être permise dans les « Redirect URLs » de Supabase. */
+    /** Où revenir : la page du site, sans personnage ouvert.
+     *  Cette adresse doit être permise dans les « Redirect URLs » de Supabase. */
     adresseRetour() {
-        const u = new URL(location.origin + location.pathname);
-        const parrain = this.parrainEnAttente();
-        if (parrain) u.searchParams.set('parrain', parrain);
-        return u.toString();
+        return new URL(location.origin + location.pathname).toString();
     },
 
     /** Part chez Discord ou Google : la page s'en va, la suite se joue au retour. */
@@ -610,9 +575,6 @@ function marquerConnecte() {
     retenirCompte();
     document.body.classList.remove('est-visiteur');
 }
-function lienTombeEnAttente() {
-    try { return !!localStorage.getItem('dnd-tombe-lien'); } catch (e) { return false; }
-}
 /** Le message d'un retour Discord ou Google qui n'a pas abouti. */
 function messageOAuth(retour) {
     const nom = (window.SupaAuth.FOURNISSEURS || {})[retour && retour.fournisseur] || 'ce service';
@@ -650,25 +612,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.navTo(id);
     }
 
-    // Trophées et communauté (LOT 8) : une fois connecté, et une seule fois par page,
-    // le lien de parrainage suivi est enregistré, les filleuls d'un parrain sont
-    // vérifiés, la tombe d'un lien partagé s'ouvre. Chaque module arrive à la demande.
-    let communauteVue = false;
-    function apresConnexion(u) {
-        if (communauteVue || !u || !window.charger) return;
-        communauteVue = true;
-        setTimeout(() => {
-            let parrain = !!(u.user_metadata && u.user_metadata.parrain), tombe = false;
-            try { parrain = parrain || !!localStorage.getItem('dnd-parrain'); tombe = !!localStorage.getItem('dnd-tombe-lien'); } catch (e) {}
-            if (parrain) {
-                window.charger('parrainage').then(() => window.Parrainage.appliquer(u)).catch(() => {});
-            } else if (u.user_metadata && u.user_metadata.bnb_parrain && !(window.Exploits && window.Exploits.a('parrain'))) {
-                window.charger('parrainage').then(() => window.Parrainage.verifier()).catch(() => {});
-            }
-            if (tombe) window.charger('cimetiere').then(() => window.Cimetiere.ouvrirLien()).catch(() => {});
-        }, 1500);
-    }
-
     // --- Flux « mot de passe oublié » ---
     // Autonome (accès DOM directs) : appelé pendant le boot, avant l'initialisation
     // des const du bas de ce callback (showMsg/msgEl seraient encore en TDZ).
@@ -701,24 +644,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         showScreen('home-screen');
         loadUserDataIntoLocalStorage(user.id);
-        window.Ent?.attach(user);
-        apresConnexion(user);
     } else {
         // Le visiteur (LOT 9.3) : la vitrine pour qui découvre le site, la connexion
         // pour qui revient ou arrive par un lien qui exige un compte — même avis que
         // le script de démarrage (Demarrage.ecranVisiteur). Un visiteur déjà parti
-        // lire les règles, les tarifs ou les mentions légales y reste.
+        // lire les règles ou les mentions légales y reste.
         document.body.classList.add('est-visiteur');
         const surLien = !!(AUTH_LINK_ERROR || AUTH_RECOVERY || AUTH_OAUTH.erreur);
         const ouvert = APP_SCREENS.find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
-        const lecture = ['rules-screen', 'legal-screen', 'pricing-screen'].includes(ouvert);
+        const lecture = ['rules-screen', 'legal-screen'].includes(ouvert);
         if (surLien || !lecture) {
             showScreen(surLien || !(window.Demarrage && window.Demarrage.ecranVisiteur) ? 'login-screen' : window.Demarrage.ecranVisiteur());
         }
         if (AUTH_OAUTH.erreur) authBootMsg(messageOAuth(AUTH_OAUTH), 'error');
         else if (AUTH_LINK_ERROR) authBootMsg('Lien invalide ou expiré. Clique sur « Mot de passe oublié ? » pour en recevoir un nouveau.', 'error');
         else if (AUTH_RECOVERY) authBootMsg("Le lien n'a pas pu être vérifié. Redemande un lien via « Mot de passe oublié ? ».", 'error');
-        else if (lienTombeEnAttente()) authBootMsg('Connecte-toi pour voir la tombe qu’on t’a confiée.', 'success');
         brancherFournisseurs();
     }
 
@@ -740,15 +680,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const vitrine = document.getElementById('vitrine-screen');
             const vitrineVisible = !!vitrine && !vitrine.classList.contains('hidden');
             marquerConnecte();
-            window.Ent?.attach(session.user);
-            apresConnexion(session.user);
             if (loginVisible || loadingVisible || vitrineVisible) {
                 showScreen('home-screen');
                 loadUserDataIntoLocalStorage(session.user.id);
             }
         }
         if (event === 'SIGNED_OUT') {
-            window.Ent?.detach();
             showScreen('login-screen');
         }
     });

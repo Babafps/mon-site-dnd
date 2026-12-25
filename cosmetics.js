@@ -22,7 +22,7 @@
     const del = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
     const esc = (s) => String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const owned = (ent) => !ent || (window.Ent ? window.Ent.has(ent) : false);
+    const owned = () => true;   // tout le décor est offert
 
     // =====================================================
     // Le catalogue
@@ -244,7 +244,6 @@
             <div class="cos-body" id="cos-body"></div>
             <footer class="cos-foot">
                 <span class="cos-foot-note">Le décor n’a aucun effet sur les règles.</span>
-                <button type="button" class="cos-link" data-pricing-open="1">Voir les tarifs</button>
             </footer>
         </div>`;
     }
@@ -280,15 +279,6 @@
 
             const tabBtn = e.target.closest('[data-cos-tab]');
             if (tabBtn) { currentTab = tabBtn.dataset.cosTab; renderBody(); return; }
-
-            // Un article verrouillé n'applique rien : il explique et renvoie
-            // vers les tarifs. Jamais de faux déblocage.
-            const locked = e.target.closest('[data-cos-locked]');
-            if (locked) {
-                if (window.Pricing) { close(); window.Pricing.open(); }
-                else window.Dialogue.informer({ titre: 'Article verrouillé', icone: '🔒', message: 'Cet article fait partie des options payantes.' });
-                return;
-            }
 
             const pick = e.target.closest('[data-cos-pick]');
             if (pick) { choose(pick); return; }
@@ -379,12 +369,6 @@
         applyAll();
         mountMenu();
         gateColorPickers();
-        // Les droits arrivent après la connexion : tout se remet à jour tout seul.
-        window.Ent?.onChange(() => {
-            applyAll();
-            gateColorPickers();
-            if (document.getElementById('cosmetics')) renderBody();
-        });
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

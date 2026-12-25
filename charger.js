@@ -41,11 +41,8 @@
         confort: { js: ['confort.js'] },
         coffre: { js: ['coffre.js'] },
         seance: { js: ['seance.js'] },
-        admin: { js: ['admin.js'], css: ['style-admin.css'] },
         'impression-suite': { js: ['impression-suite.js'] },
         trophees: { js: ['trophees.js'], apres: ['secrets'] },
-        parrainage: { js: ['parrainage.js'], apres: ['secrets'] },
-        cimetiere: { js: ['cimetiere.js'], apres: ['secrets'] },
         // LOT 10 — sortis du premier chargement
         // (les styles de carte se gagnent par exploits : le registre d'abord)
         'carte-heros': { js: ['hero-card.js', 'hero-card-styles.js'], css: ['style-carte-heros.css'], apres: ['secrets'] },
@@ -54,10 +51,7 @@
         'export-import': { js: ['sheet-io.js'], css: ['style-export-import.css'] },
         impression: { js: ['fiche-layout.js', 'print-sheet.js'] },
         'cartes-sorts': { js: ['cartes-sorts.js'], apres: ['impression'] },
-        musique: { js: ['music-player.js'], css: ['music-player.css'] },
-        // Les mentions légales lisent l'état de la boutique (Pricing.etat) en s'affichant.
-        legal: { js: ['legal.js'], css: ['style-legal.css'], apres: ['tarifs'] },
-        tarifs: { js: ['pricing.js'], css: ['style-tarifs.css'] },
+        legal: { js: ['legal.js'], css: ['style-legal.css'] },
         vitrine: { js: ['vitrine.js'] },
         imprimer: { css: ['style-imprimer.css'] },
         aide: { js: ['help.js'], css: ['style-aide.css'], apres: ['secrets'] },
@@ -295,8 +289,6 @@
     facade('Dialogue', 'dialogues', ['confirmer', 'demander', 'informer', 'choisir', 'fenetre']);
     // Trophées et communauté (LOT 8)
     facade('Trophees', 'trophees', ['ouvrir', 'accueil', 'etat', 'catalogue']);
-    facade('Parrainage', 'parrainage', ['ouvrir', 'appliquer', 'verifier', 'etat']);
-    facade('Cimetiere', 'cimetiere', ['ouvrir', 'inhumer', 'ouvrirLien']);
     // LOT 10
     facade('HeroCard', 'carte-heros', ['open', 'annoncer', 'vignette', 'dessinerPour', 'collection', 'exploits']);
     facade('RulesPage', 'regles', ['open', 'ouvrirListe']);
@@ -304,7 +296,6 @@
     facade('SheetIO', 'export-import', ['open', 'download']);
     facade('PrintSheet', 'impression', ['print', 'demander', 'preparer']);
     facade('Legal', 'legal', ['open', 'exportAll']);
-    facade('Pricing', 'tarifs', ['open']);
     facade('Vitrine', 'vitrine', ['versConnexion', 'versVitrine']);
     facade('Discover', 'aide', ['open', 'offer']);
     facade('Help', 'aide', ['open']);
@@ -322,7 +313,6 @@
         { sel: '[data-discover]', module: 'aide', faire: () => window.Discover.open() },
         { sel: '#btn-pj-wizard-replay', module: 'assistant', faire: () => { fermerMenu(); return window.PjTutorial.startWizard(); } },
         { sel: '[data-legal-open]', module: 'legal', faire: (b) => { fermerMenu(); return window.Legal.open(b.dataset.legalOpen); } },
-        { sel: '[data-pricing-open]', module: 'tarifs', faire: () => { fermerMenu(); return window.Pricing.open(); } },
         { sel: '[data-vitrine="decouvrir"]', module: 'vitrine', faire: () => window.Vitrine.versVitrine() }
     ];
     document.addEventListener('click', (e) => {

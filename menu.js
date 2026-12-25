@@ -36,10 +36,6 @@
                 menu.scrollTop = 0;
                 // Mode nuit et confort de lecture : leurs commandes se chargent à la demande.
                 if (window.charger) window.charger('confort').catch(() => {});
-                // L'outil d'administration : chargé pour un joueur connecté, montré aux seuls administrateurs.
-                if (window.charger && window.SupaAuth && window.SupaAuth.currentUser) {
-                    window.charger('admin').then(() => window.Admin && window.Admin.verifier()).catch(() => {});
-                }
                 setTimeout(() => menu.querySelector('.menu-close')?.focus({ preventScroll: true }), 40);
             }
             wasOpen = open;
@@ -67,13 +63,11 @@
     });
 
     // ---------- Trophées et communauté (LOT 8) ----------
-    // La salle des trophées, le parrainage et le cimetière naissent chargés à la
+    // La salle des trophées est chargée à la
     // demande (charger.js leur pose une façade) : un bouton `data-communaute`
     // les ouvre, du menu comme de l'accueil.
     const COMMUNAUTE = {
-        trophees: () => window.Trophees.ouvrir(),
-        parrainage: () => window.Parrainage.ouvrir(),
-        cimetiere: () => window.Cimetiere.ouvrir()
+        trophees: () => window.Trophees.ouvrir()
     };
     document.addEventListener('click', (e) => {
         const b = e.target.closest && e.target.closest('[data-communaute]');

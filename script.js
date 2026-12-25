@@ -350,31 +350,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const toggleMusicPlayer = document.getElementById('toggle-music-player');
-    if (toggleMusicPlayer) {
-        // Téléphone (≤700px) : préférence séparée de celle du bureau.
-        const musicMobileView = () => window.matchMedia('(max-width: 700px)').matches;
-        const musicKey = () => musicMobileView() ? 'dnd-show-music-player-mobile' : 'dnd-show-music-player';
-        const shown = (DB.get(musicKey()) || 'false') === 'true';   // masqué par défaut
-        toggleMusicPlayer.checked = shown;
-        // Le lecteur se charge à la demande (LOT 10) : quand il est affiché, ou quand
-        // une piste jouait avant le rechargement (il propose alors « Reprendre ▶ »).
-        // Il lit lui-même la préférence d'affichage en démarrant.
-        let etatMusique = null;
-        try { etatMusique = JSON.parse(localStorage.getItem('dnd-musique') || 'null'); } catch (e) {}
-        const reprise = !!(etatMusique && Array.isArray(etatMusique.file) && etatMusique.file.length && etatMusique.lecture);
-        if ((shown || reprise) && window.charger) window.charger.apresAffichage(() => window.charger('musique').catch(() => {}));
-        toggleMusicPlayer.addEventListener('change', (e) => {
-            DB.set(musicKey(), e.target.checked ? 'true' : 'false');
-            musiqueVisible(e.target.checked);
-        });
-    }
-    /** Montre ou cache le lecteur ; le charge s'il faut le montrer et qu'il n'est pas là. */
-    function musiqueVisible(on) {
-        if (window.MusicPlayer) { window.MusicPlayer.setVisible(on, false); return; }
-        if (on && window.charger) window.charger('musique').catch(() => {});
-    }
-
     // ===== SAUVEGARDE COMPLÈTE (toutes les fiches en un fichier) =====
     // Filet de sécurité : le stockage local peut être vidé par le navigateur ou
     // saturer (cf. DB.warnQuotaOnce). L'export per-fiche existant ne couvre
@@ -506,14 +481,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Le refus le plus probable, c'est le quota de fiches
                     // synchronisées — refusé par la base, pas par l'écran.
                     if (window.SupaAuth.lastCreateError === 'quota') {
-                        const q = window.Ent ? window.Ent.characterQuota() : { max: 3 };
-                        const voir = await window.Dialogue.confirmer({
+                        window.Dialogue.informer({
                             titre: 'Maximum de fiches synchronisées', icone: '☁',
-                            confirmer: 'Voir les tarifs', annuler: 'Fermer',
-                            message: `Ton compte synchronise déjà ${q.max} fiches, le maximum sans abonnement.\n\n`
+                            message: `La base en ligne refuse une fiche de plus.
+
+`
                                    + `Tes fiches LOCALES restent illimitées : déconnecte-toi pour en créer d’autres sur cet appareil.`
                         });
-                        if (voir && window.Pricing) window.Pricing.open();
                     } else {
                         window.Dialogue.informer({ titre: 'Création impossible', message: "Le personnage n'a pas pu être créé. Réessaie dans un instant.", type: 'erreur' });
                     }
@@ -895,7 +869,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // corbeille, le personnage y dort 30 jours, restaurable ; sans lui, la
         // suppression est définitive — on fait alors retaper son nom. Un
         // personnage seulement local (sans compte) suit ce second chemin.
-        const droitCorbeille = () => !!(window.Ent && (window.Ent.has('abonnement') || window.Ent.has('corbeille')));
         const nomAffiche = (c) => String((c && c.name) || '').trim() || 'Sans nom';
 
         /** Retire un personnage de l'accueil. `donnees` : efface aussi sa fiche locale et sa file d'envoi. */
@@ -923,7 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nom = nomAffiche(c);
             const auth = window.SupaAuth;
             const connecte = !!(auth && auth.currentUser);
-            const corbeille = connecte && droitCorbeille() && auth.corbeilleDisponible !== false;
+            const corbeille = connecte && auth.corbeilleDisponible !== false;
             const ok = corbeille
                 ? await window.Dialogue.confirmer({
                     titre: 'Mettre à la corbeille ?', icone: '🗑', confirmer: 'Mettre à la corbeille',
@@ -1009,12 +982,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (issue === 'quota') {
-                const q = window.Ent ? window.Ent.characterQuota() : { max: 3 };
-                const voir = await window.Dialogue.confirmer({
-                    titre: 'Maximum de fiches synchronisées', icone: '☁', confirmer: 'Voir les tarifs', annuler: 'Fermer',
-                    message: `Ton compte synchronise déjà ${q.max} fiches, le maximum sans abonnement. Supprime d’abord un autre personnage pour faire de la place.`
+                window.Dialogue.informer({
+                    titre: 'Maximum de fiches synchronisées', icone: '☁',
+                    message: `La base en ligne refuse une fiche de plus. Supprime d’abord un autre personnage pour faire de la place.`
                 });
-                if (voir && window.Pricing) window.Pricing.open();
                 return;
             }
             if (issue === 'restaure') {
@@ -1749,10 +1720,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const onMobileMediaChange = () => {
             applyLayout();
-            // Resynchronise le lecteur de musique avec la préférence de l'écran courant (mobile = caché par défaut)
-            const musicPref = isMobileView() ? (DB.get('dnd-show-music-player-mobile') || 'false') : (DB.get('dnd-show-music-player') || 'false');
-            musiqueVisible(musicPref === 'true');
-            const musicToggle = document.getElementById('toggle-music-player'); if (musicToggle) musicToggle.checked = musicPref === 'true';
         };
         if (mobileMedia.addEventListener) mobileMedia.addEventListener('change', onMobileMediaChange);
         else if (mobileMedia.addListener) mobileMedia.addListener(onMobileMediaChange);
@@ -2410,8 +2377,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // faire planter le lancer.
         const diceThemesLoaded = new Set(['default']);
 
-        const diceMaterialOwned = (m) => m.key === 'standard'
-            || (window.Ent ? window.Ent.has(m.key) : false);
+        const diceMaterialOwned = () => true;
 
         /** La matière effectivement utilisée : celle choisie si elle est
          *  débloquée ET chargée, sinon le standard. */
@@ -5634,21 +5600,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (avant < 3 && apres >= 3) troisEchecs(pourquoi);
             return apres;
         }
-        // Trois échecs : un événement, et une fenêtre qui PROPOSE le cimetière des
-        // héros (cimetiere.js, LOT 8.5). Rien n'est fait d'office : même accepter
-        // n'ouvre qu'un formulaire, que le joueur remplit ou abandonne.
+        // Trois échecs : un événement (les trophées l'écoutent) et un message.
         function troisEchecs(pourquoi) {
             const nom = document.getElementById('char-name')?.value || 'Ton personnage';
             document.dispatchEvent(new CustomEvent('mort:trois-echecs', { detail: { nom, pourquoi: pourquoi || '' } }));
             if (!window.Dialogue) return;
-            window.Dialogue.confirmer({
-                titre: 'Trois échecs', icone: '☾', confirmer: '🪦 Rejoindre le panthéon', annuler: 'Revenir à la fiche',
+            window.Dialogue.informer({
+                titre: 'Trois échecs', icone: '☾',
                 message: `« Au troisième échec, vous mourez. » ${nom} a rendu son dernier souffle.\n\n`
-                    + 'Tu peux lui graver une tombe au cimetière des héros : son portrait, une épitaphe, et c’est toi qui décides qui la voit.\n\n'
                     + 'Si un allié le ramène à la vie, rends-lui simplement des points de vie : les cases se videront d’elles-mêmes.'
-            }).then((oui) => {
-                if (oui && window.Cimetiere) window.Cimetiere.inhumer({ pourquoi: pourquoi || '' });
-            }).catch(() => {});
+            });
         }
         /** Applique un jet contre la mort, juste avant que la carte ne s'affiche. */
         function appliquerJetContreLaMort(jet) {

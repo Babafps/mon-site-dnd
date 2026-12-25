@@ -1708,69 +1708,6 @@
         }
     });
 
-    STYLES.push({
-        id: 'compagnons', nom: '🤝 Compagnons de route', exploit: 'parrain', entete: 'COMPAGNON DE ROUTE', sceau: 'Un ami guidé jusqu’à son premier héros', indice: 'On voyage mieux à plusieurs.',
-        palette: { fondA: [36, 54, 42], fondB: [8, 14, 10], or: [220, 194, 124], encre: [242, 238, 222], primaire: [74, 112, 84] },
-        fond(ctx, T) {
-            const { W, H, PX, PY, halo } = T;
-            halo(ctx, PX, PY, 500, 'rgba(220,194,124,.16)');
-            // Le chemin qui serpente, et deux feux de camp à ses bords
-            ctx.save(); ctx.strokeStyle = 'rgba(220,194,124,.32)'; ctx.lineWidth = 5; ctx.setLineDash([2, 16]); ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(-20, H * 0.94);
-            ctx.bezierCurveTo(W * 0.3, H * 0.7, W * 0.05, H * 0.45, W * 0.45, H * 0.34);
-            ctx.bezierCurveTo(W * 0.8, H * 0.24, W * 0.62, H * 0.08, W + 20, H * 0.04);
-            ctx.stroke(); ctx.restore();
-            [[150, H * 0.78], [930, H * 0.3]].forEach(([x, y]) => {
-                halo(ctx, x, y - 16, 90, 'rgba(255,170,70,.25)');
-                flamme(ctx, x, y, 38, 24, 'rgba(230,90,30,.9)', 'rgba(255,214,110,.9)');
-            });
-            semis(T, 70, (x, y, k) => disque(ctx, x, y, 0.6 + k * 1.6, `rgba(242,238,222,${0.12 + k * 0.4})`));
-        },
-        cadre(ctx, T) {
-            doubleCadre(ctx, T, T.css(T.p.or, 0.75), 3, T.css(T.p.or, 0.3), [12, 8]);
-            coins(ctx, T, c => { cercle(c, -6, 0, 13, 'rgba(220,194,124,.95)', 3.5); cercle(c, 10, 0, 13, 'rgba(242,238,222,.9)', 3.5); });
-        },
-        anneau(ctx, T) {
-            const { PX, PY, PR } = T;
-            anneauBrillant(ctx, T, T.css(T.p.or), 5);
-            cercle(ctx, PX - 12, PY, PR + 20, 'rgba(220,194,124,.55)', 2.2);
-            cercle(ctx, PX + 12, PY, PR + 20, 'rgba(242,238,222,.45)', 2.2);
-        }
-    });
-
-    STYLES.push({
-        id: 'memoriam', nom: '🕯️ In memoriam', exploit: 'pantheon', entete: 'IN MEMORIAM', indice: 'Certains héros ne reviennent pas.',
-        palette: { fondA: [60, 60, 64], fondB: [12, 12, 14], or: [214, 208, 196], encre: [238, 236, 230], primaire: [96, 96, 102] },
-        fond(ctx, T) {
-            const { W, H, PX, PY, halo, alea } = T;
-            halo(ctx, PX, PY, 480, 'rgba(230,220,200,.12)');
-            // La brume, puis les stèles du cimetière, sur les côtés du pied de carte
-            for (let i = 0; i < 5; i++) halo(ctx, alea() * W, H * (0.72 + alea() * 0.2), 260 + alea() * 160, 'rgba(200,200,210,.07)');
-            for (let x = 70; x < W; x += 110 + alea() * 50) if (surLesCotes(x, W)) tombe(ctx, x, H - 60, 40 + alea() * 20, 60 + alea() * 30, 'rgba(0,0,0,.35)');
-            // Deux cierges de part et d'autre du portrait
-            [150, 930].forEach(x => {
-                const y = PY + 40;
-                halo(ctx, x, y - 50, 120, 'rgba(255,210,140,.18)');
-                ctx.fillStyle = 'rgba(236,230,214,.85)'; ctx.fillRect(x - 9, y - 30, 18, 90);
-                flamme(ctx, x, y - 32, 34, 16, 'rgba(240,150,60,.9)', 'rgba(255,236,170,.95)');
-            });
-        },
-        cadre(ctx, T) {
-            doubleCadre(ctx, T, 'rgba(214,208,196,.7)', 2.5, 'rgba(214,208,196,.28)');
-            coins(ctx, T, c => { T.feuille(c, 18, 8, 16, 0.45, 'rgba(160,168,140,.85)'); T.feuille(c, 8, 18, 16, 1.12, 'rgba(160,168,140,.85)'); T.losange(c, 0, 0, 5, 'rgba(214,208,196,.9)'); });
-        },
-        portrait(ctx, T) { const { PX, PY, PR } = T; ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(PX - PR, PY - PR, PR * 2, PR * 2); },
-        anneau(ctx, T) {
-            const { PX, PY, PR } = T;
-            anneauBrillant(ctx, T, 'rgba(214,208,196,.9)', 4);
-            // Une couronne de laurier, ouverte en bas
-            for (let i = 0; i < 22; i++) {
-                const a = Math.PI * 0.62 + (i / 21) * Math.PI * 1.76;
-                T.feuille(ctx, PX + Math.cos(a) * (PR + 24), PY + Math.sin(a) * (PR + 24), 15, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.5), 'rgba(150,160,130,.9)');
-            }
-        }
-    });
-
     // =====================================================
     // LA RARETÉ — affichée dans la vitrine de la carte
     // =====================================================

@@ -235,10 +235,8 @@
     const retourConnexion = /(^|[#&?])(access_token|refresh_token|error|error_code|code|type)=/.test(location.hash + '&' + location.search);
     const visiteur = !aSession() && !retourConnexion;
     function ecranVisiteur() {
-        let tombe = !!ls.get('dnd-tombe-lien');
-        try { tombe = tombe || new URLSearchParams(location.search).has('tombe'); } catch (e) {}
         const vitrine = document.getElementById('vitrine-screen');
-        return (!vitrine || tombe || ls.get('dnd-theme-deja-connecte') === '1') ? 'login-screen' : 'vitrine-screen';
+        return (!vitrine || ls.get('dnd-theme-deja-connecte') === '1') ? 'login-screen' : 'vitrine-screen';
     }
     /** Appelé juste après le balisage de la vitrine : elle s'affiche avant les scripts de la page. */
     function montrerVitrine() {
@@ -323,7 +321,6 @@
 
         <section class="vit-une" aria-labelledby="vit-titre">
             <div class="vit-une-texte">
-                <p id="vit-invitation" class="vit-invitation" hidden><span aria-hidden="true">🤝</span> Tu as reçu une invitation : crée ton compte pour rejoindre l’aventure.</p>
                 <h1 id="vit-titre" tabindex="-1">Ta fiche de personnage D&amp;D&nbsp;5e, qui fait les calculs pour toi</h1>
                 <p class="vit-accroche">Caractéristiques, compétences, sorts, sac, jets de dés : Bones &amp; Blades tient les comptes pendant que tu joues. En français, avec les règles de 2014 et de 2024, de vrais dés en 3D, et même sans réseau.</p>
                 <div class="vit-actions">
@@ -359,7 +356,7 @@
 
             <section class="vit-bloc vit-bloc-large" aria-labelledby="vit-cartes-titre">
                 <h2 id="vit-cartes-titre"><span aria-hidden="true">🃏</span> Une carte de héros à partager</h2>
-                <p>Ta fiche devient une carte illustrée, en image ou en courte vidéo holographique, au format portrait, story ou avatar. Des dizaines de styles se gagnent en jouant ; en voici quelques-uns.</p>
+                <p>Ta fiche devient une carte illustrée, en image, au format portrait, story ou avatar. Des dizaines de styles se gagnent en jouant ; en voici quelques-uns.</p>
                 <ul class="vit-galerie">
                     <li><figure><img src="IMG/vitrine/style-nuit.webp" width="432" height="540" loading="lazy" decoding="async" alt="Carte de héros au style Nuit"><figcaption>Nuit <small>offert</small></figcaption></figure></li>
                     <li><figure><img src="IMG/vitrine/style-parchemin.webp" width="432" height="540" loading="lazy" decoding="async" alt="Carte de héros au style Parchemin"><figcaption>Parchemin <small>offert</small></figcaption></figure></li>
@@ -374,8 +371,7 @@
 
             <section class="vit-bloc" aria-labelledby="vit-prix-titre">
                 <h2 id="vit-prix-titre"><span aria-hidden="true">✨</span> Gratuit, pour de bon</h2>
-                <p>La fiche entière, les règles, les dés de base, le hors-ligne, l’export et l’import restent gratuits. Les options payantes sont facultatives : du décor, et un abonnement pour ce qui coûte des serveurs.</p>
-                <button type="button" class="vit-btn vit-btn-creux" data-vitrine="tarifs">Voir les tarifs</button>
+                <p>La fiche entière, les règles, les dés de base, le hors-ligne, l’export et l’import restent gratuits. Aucune option payante.</p>
             </section>
         </div>
 
@@ -472,7 +468,6 @@
                 <label class="toggle-label menu-toggle"><input type="checkbox" id="toggle-floating-dice" checked> <span>🎲 Bouton dés</span></label>
                 <label class="toggle-label menu-toggle hidden" id="menu-vibration" title="Le téléphone vibre quand un d20 donne un 20 ou un 1 naturel. Réglage propre à cet appareil."><input type="checkbox" data-vibration checked> <span>📳 Vibrer sur un 20 ou un 1</span></label>
                 <label class="toggle-label menu-toggle"><input type="checkbox" id="toggle-search-btn" checked> <span>🔍 Bouton recherche</span></label>
-                <label class="toggle-label menu-toggle"><input type="checkbox" id="toggle-music-player" checked> <span>🎵 Lecteur de musique</span></label>
             </div>
         </details>
 
@@ -548,22 +543,13 @@
                     <span class="menu-tile-ico" aria-hidden="true">🏆</span>
                     <span class="menu-tile-txt"><b>Salle des trophées</b><small>Secrets trouvés, défi du mois, compteurs</small></span>
                 </button>
-                <button type="button" id="btn-menu-cimetiere" class="menu-tile" data-communaute="cimetiere">
-                    <span class="menu-tile-ico" aria-hidden="true">🪦</span>
-                    <span class="menu-tile-txt"><b>Cimetière des héros</b><small>Le panthéon des héros tombés</small></span>
-                </button>
-                <button type="button" id="btn-menu-parrainage" class="menu-tile" data-communaute="parrainage">
-                    <span class="menu-tile-ico" aria-hidden="true">🤝</span>
-                    <span class="menu-tile-txt"><b>Parrainer un ami</b><small>Ton lien d’invitation</small></span>
-                </button>
             </div>
         </details>
 
         <details class="menu-cat" data-cat="compte">
-            <summary><span class="menu-ico" aria-hidden="true">👤</span><span class="menu-cat-txt"><b>Compte &amp; abonnement</b><small>Connexion, tarifs</small></span></summary>
+            <summary><span class="menu-ico" aria-hidden="true">👤</span><span class="menu-cat-txt"><b>Compte</b><small>Connexion</small></span></summary>
             <div class="menu-cat-body">
                 <div id="auth-user-display" class="menu-user"></div>
-                <button type="button" id="btn-menu-admin" class="btn-menu-item" hidden>🛡 Administration des droits</button>
                 <button type="button" id="btn-signout" class="btn-menu-item menu-danger">🚪 Se déconnecter</button>
             </div>
         </details>
@@ -827,7 +813,6 @@
 <script src="armor.js"></script>
 <script src="etats.js"></script>
 <script src="menu.js"></script>
-<script src="entitlements.js"></script>
 <script src="cosmetics.js"></script>
 <script>
 // PWA : service worker « réseau d'abord » (jamais de version périmée en ligne, hors-ligne de secours).

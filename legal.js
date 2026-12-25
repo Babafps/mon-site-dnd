@@ -371,111 +371,6 @@
                    + 'saisis selon les règles de droit commun. Si vous êtes consommateur, vous conservez '
                    + 'le droit de saisir la juridiction de votre lieu de résidence.' }
             ]
-        },
-
-        {
-            id: 'cgv', tab: '💳 CGV', title: 'Conditions générales de vente',
-            intro: 'Les règles applicables aux options payantes : prix, paiement, rétractation, remboursement, résiliation.',
-            blocks: [
-                // Tant qu'aucun lien de paiement n'est renseigné (pricing.js), rien n'est en vente.
-                ...((window.Pricing && window.Pricing.etat && window.Pricing.etat().enVente) ? [] : [
-                { note: 'Aucune option payante n’est encore en vente. Ce document est publié à l’avance, '
-                      + 'pour que rien ne soit vendu avant que les règles ne soient écrites et lisibles.' }]),
-
-                { h: 'Vendeur' },
-                { p: 'Les produits sont vendus par [À COMPLÉTER : nom ou raison sociale], '
-                   + '[À COMPLÉTER : adresse], [À COMPLÉTER : SIRET], joignable à '
-                   + '[À COMPLÉTER : adresse de contact]. Les présentes conditions s’appliquent à toute '
-                   + 'commande passée sur le site.' },
-
-                { h: 'Produits' },
-                { p: 'Deux natures d’offres sont prévues :' },
-                { ul: [
-                    'des achats définitifs, essentiellement décoratifs (dés en trois dimensions, fonds '
-                    + 'de page, palettes de couleurs, cadres) : payés une fois, acquis sans limite de '
-                    + 'durée ;',
-                    'un abonnement donnant accès à des services consommant des ressources '
-                    + '(fiches synchronisées en nombre illimité, corbeille de 30 jours pour les personnages '
-                    + 'supprimés, synchronisation du contenu personnel, quota d’images, sauvegardes automatiques).'
-                ] },
-                { p: 'Ne seront jamais payants : les règles, les sorts, la fiche de personnage, les dés de '
-                   + 'base, l’usage hors connexion, l’export et l’import de vos fiches.' },
-
-                { h: 'Prix' },
-                { p: 'Les prix sont indiqués en euros sur la page des tarifs. '
-                   + '[À COMPLÉTER : préciser « toutes taxes comprises » ou « TVA non applicable, '
-                   + 'art. 293 B du CGI » selon votre régime]. Le prix applicable est celui affiché au '
-                   + 'moment de la commande. Une modification de tarif ne s’applique jamais '
-                   + 'rétroactivement à un achat déjà réalisé ; pour un abonnement, tout changement de '
-                   + 'prix vous sera notifié au moins [À COMPLÉTER : préavis retenu, un mois par exemple] '
-                   + 'avant sa prise d’effet, avec la possibilité de résilier sans frais.' },
-
-                { h: 'Commande et paiement' },
-                { p: 'La commande est validée lorsque le paiement est confirmé. Le paiement est traité par '
-                   + 'Stripe : vos coordonnées '
-                   + 'bancaires sont transmises directement à ce prestataire et ne sont ni vues ni '
-                   + 'conservées par le site.' },
-                { p: 'Un récapitulatif de commande vous est adressé par courriel. '
-                   + '[À COMPLÉTER : préciser si une facture est émise et comment la récupérer].' },
-
-                { h: 'Mise à disposition' },
-                { p: 'Les produits sont des contenus numériques : ils sont activés sur votre compte dès la '
-                   + 'confirmation du paiement, sans livraison physique. En cas de retard technique, '
-                   + 'signalez-le à [À COMPLÉTER : adresse de contact] : l’accès sera rétabli ou la '
-                   + 'commande remboursée.' },
-
-                { h: 'Droit de rétractation' },
-                { p: 'Vous disposez en principe d’un délai de quatorze jours pour vous rétracter, sans '
-                   + 'avoir à vous justifier.' },
-                { p: 'Toutefois, l’article L. 221-28 13° du code de la consommation prévoit que ce droit '
-                   + 'ne s’applique pas à la fourniture d’un contenu numérique sans support matériel dont '
-                   + 'l’exécution a commencé après votre accord préalable exprès et votre renoncement '
-                   + 'exprès au droit de rétractation.' },
-                { p: 'Concrètement : avant de valider votre achat, deux cases distinctes vous seront '
-                   + 'présentées — l’une pour demander la mise à disposition immédiate, l’autre pour '
-                   + 'reconnaître que vous perdez alors votre droit de rétractation. Si vous ne les '
-                   + 'cochez pas, votre produit sera activé à l’expiration du délai de quatorze jours, et '
-                   + 'vous conserverez ce droit entre-temps.' },
-                { p: 'Pour vous rétracter lorsque le droit s’applique, il suffit d’une déclaration dénuée '
-                   + 'd’ambiguïté envoyée à [À COMPLÉTER : adresse de contact]. Le remboursement '
-                   + 'intervient dans les quatorze jours suivant la réception de votre demande, par le '
-                   + 'même moyen de paiement que celui utilisé pour la commande.' },
-
-                { h: 'Garantie légale de conformité' },
-                { p: 'Les contenus numériques sont couverts par la garantie légale de conformité des '
-                   + 'articles L. 224-25-12 et suivants du code de la consommation. Si le produit ne '
-                   + 'correspond pas à sa description ou ne fonctionne pas, vous pouvez en exiger la mise '
-                   + 'en conformité et, à défaut, obtenir une réduction du prix ou la résolution du '
-                   + 'contrat. Ces garanties s’exercent sans frais et indépendamment de toute garantie '
-                   + 'commerciale.' },
-
-                { h: 'Abonnement, reconduction et résiliation' },
-                { p: 'L’abonnement est souscrit pour une durée de '
-                   + '[À COMPLÉTER : durée retenue, mensuelle ou annuelle], reconduite tacitement à '
-                   + 'chaque échéance sauf résiliation.' },
-                { p: 'Vous pouvez résilier à tout moment depuis votre compte, en quelques clics, sans '
-                   + 'avoir à écrire ni à téléphoner — comme l’exige l’article L. 215-1-1 du code de la '
-                   + 'consommation. La résiliation prend effet à la fin de la période déjà payée : vous '
-                   + 'gardez l’accès jusque-là, et rien ne vous est prélevé ensuite.' },
-                { p: '[À COMPLÉTER : préciser ce qu’il advient des fiches synchronisées au-delà du quota '
-                   + 'gratuit après résiliation — la règle du site est de ne jamais prendre les données '
-                   + 'en otage : elles restent lisibles et exportables].' },
-                { p: 'Conformément à l’article L. 215-1 du code de la consommation, l’éditeur vous informe '
-                   + 'par écrit, au plus tôt trois mois et au plus tard un mois avant l’échéance, de la '
-                   + 'possibilité de ne pas reconduire l’abonnement.' },
-
-                { h: 'Réclamations et médiation' },
-                { p: 'Adressez toute réclamation à [À COMPLÉTER : adresse de contact]. En l’absence de '
-                   + 'solution amiable, vous pouvez recourir gratuitement au médiateur de la consommation '
-                   + 'dont relève l’éditeur : [À COMPLÉTER : nom du médiateur, adresse postale et site '
-                   + 'internet — l’adhésion à un dispositif de médiation est obligatoire pour tout '
-                   + 'professionnel vendant à des consommateurs].' },
-
-                { h: 'Droit applicable' },
-                { p: 'Les présentes conditions sont soumises au droit français. Les dispositions d’ordre '
-                   + 'public du pays de résidence du consommateur au sein de l’Union européenne restent '
-                   + 'applicables.' }
-            ]
         }
     ];
 
@@ -678,7 +573,7 @@
         build();
         mountFooters();
         mountMenu();
-        // Lien direct : /#legal-cgv ouvre les CGV.
+        // Lien direct : /#legal-cgu ouvre les CGU.
         const m = /^#legal-([a-z]+)$/.exec(location.hash || '');
         // Un visiteur (vitrine, LOT 9.3) revient là d'où il vient, pas sur un accueil vide.
         const retour = (document.body.classList.contains('est-visiteur') && window.Demarrage && window.Demarrage.ecranVisiteur)

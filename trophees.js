@@ -289,8 +289,6 @@
                         <h3 id="tr-h-liens">Et aussi</h3>
                         <div class="tr-liens">
                             <button type="button" class="dlg-btn dlg-secondaire" data-tr="vitrine"${fiche ? '' : ' disabled aria-describedby="tr-vitrine-note"'}>🃏 Vitrine des styles</button>
-                            <button type="button" class="dlg-btn dlg-secondaire" data-tr="parrainage">🤝 Parrainer un ami</button>
-                            <button type="button" class="dlg-btn dlg-secondaire" data-tr="cimetiere">🪦 Cimetière des héros</button>
                         </div>
                         ${fiche ? '' : '<p class="tr-note" id="tr-vitrine-note">Ouvre une fiche pour voir la vitrine des styles sur ton héros.</p>'}
                     </section>`;
@@ -299,8 +297,6 @@
                     if (!b || b.disabled) return;
                     const quoi = b.dataset.tr;
                     if (quoi === 'vitrine') fermerPuis(() => window.HeroCard && window.HeroCard.open());
-                    else if (quoi === 'parrainage') fermerPuis(() => window.Parrainage && window.Parrainage.ouvrir());
-                    else if (quoi === 'cimetiere') fermerPuis(() => window.Cimetiere && window.Cimetiere.ouvrir());
                 });
                 return boite;
             },
