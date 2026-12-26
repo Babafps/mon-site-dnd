@@ -51,20 +51,30 @@ window.navTo = function (id) {
     try { document.dispatchEvent(new CustomEvent('screen:change', { detail: { id } })); } catch (e) {}
 };
 
-// L'écran de connexion et ses deux onglets. Défini tôt, hors du démarrage
+// L'écran de connexion et ses quatre vues. Défini tôt, hors du démarrage
 // asynchrone plus bas : la vitrine (vitrine.js) y envoie le visiteur sans
 // attendre que Supabase ait répondu.
 window.AuthEcran = {
-    /** 'connexion' ou 'inscription'. */
+    VUES: {
+        connexion:   { form: 'auth-form-login', titre: 'Qui va là ?', sous: 'Connecte-toi pour retrouver tes personnages.' },
+        inscription: { form: 'auth-form-register', titre: 'Un nouveau à la table !', sous: 'Crée ton compte : c’est gratuit, il suffit d’une adresse e-mail.' },
+        oubli:       { form: 'auth-form-forgot', titre: 'Mot de passe oublié ?', sous: 'Donne l’adresse de ton compte : tu recevras un lien pour en choisir un nouveau.' },
+        nouveau:     { form: 'auth-form-reset', titre: 'Un nouveau mot de passe', sous: 'Choisis-le bien : même le gobelin ne regarde pas.' }
+    },
+    /** Montre 'connexion', 'inscription', 'oubli' ou 'nouveau'. */
     onglet(nom) {
-        const inscription = nom === 'inscription';
+        const vue = this.VUES[nom] || this.VUES.connexion;
         const $ = (id) => document.getElementById(id);
-        $('auth-tab-login')?.classList.toggle('active', !inscription);
-        $('auth-tab-register')?.classList.toggle('active', inscription);
-        $('auth-form-login')?.classList.toggle('hidden', inscription);
-        $('auth-form-register')?.classList.toggle('hidden', !inscription);
-        $('auth-form-forgot')?.classList.add('hidden');
-        $('auth-oauth')?.classList.remove('hidden');
+        const entree = nom !== 'oubli' && nom !== 'nouveau';   // se connecter ou créer un compte
+        Object.values(this.VUES).forEach(v => $(v.form)?.classList.toggle('hidden', v !== vue));
+        [['auth-tab-login', this.VUES.connexion], ['auth-tab-register', this.VUES.inscription]].forEach(([id, v]) => {
+            $(id)?.classList.toggle('active', v === vue);
+            $(id)?.setAttribute('aria-pressed', String(v === vue));
+        });
+        $('auth-tabs')?.classList.toggle('hidden', !entree);
+        $('auth-oauth')?.classList.toggle('hidden', !entree);
+        if ($('cnx-titre')) $('cnx-titre').textContent = vue.titre;
+        if ($('cnx-sous')) $('cnx-sous').textContent = vue.sous;
         const msg = $('auth-message');
         if (msg) { msg.textContent = ''; msg.classList.add('hidden'); }
     }
@@ -621,11 +631,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     function showRecoveryUI() {
         window.navTo('login-screen'); // direct : showScreen redirigerait vers la fiche si un perso est actif
-        const tabs = document.querySelector('.auth-tabs'); if (tabs) tabs.classList.add('hidden');
-        ['auth-form-login', 'auth-form-register', 'auth-form-forgot', 'auth-oauth', 'btn-decouvrir'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
-        const fr = document.getElementById('auth-form-reset'); if (fr) fr.classList.remove('hidden');
-        const sub = document.querySelector('.auth-subtitle'); if (sub) sub.textContent = 'Choisis ton nouveau mot de passe';
-        authBootMsg('🔐 Lien vérifié — saisis ton nouveau mot de passe.', 'success');
+        window.AuthEcran.onglet('nouveau');
+        document.getElementById('btn-decouvrir')?.classList.add('hidden');
+        authBootMsg('Lien vérifié. Écris ton nouveau mot de passe.', 'success');
     }
 
     // Un visiteur voit déjà la vitrine (script de démarrage, index.html) : pas
@@ -692,8 +700,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const tabLogin    = document.getElementById('auth-tab-login');
     const tabRegister = document.getElementById('auth-tab-register');
-    const formLogin   = document.getElementById('auth-form-login');
-    const formRegister= document.getElementById('auth-form-register');
     const msgEl       = document.getElementById('auth-message');
 
     function showMsg(text, type) {
@@ -702,34 +708,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         msgEl.className = 'auth-message auth-message--' + type;
         msgEl.classList.remove('hidden');
     }
-    function clearMsg() {
-        if (msgEl) { msgEl.textContent = ''; msgEl.classList.add('hidden'); }
-    }
-
-    const formForgot = document.getElementById('auth-form-forgot');
-
     if (tabLogin) tabLogin.addEventListener('click', () => window.AuthEcran.onglet('connexion'));
     if (tabRegister) tabRegister.addEventListener('click', () => window.AuthEcran.onglet('inscription'));
 
     // --- Mot de passe oublié : demande d'envoi du lien ---
     const btnShowForgot = document.getElementById('btn-show-forgot');
     if (btnShowForgot) btnShowForgot.addEventListener('click', () => {
-        formLogin.classList.add('hidden');
-        document.getElementById('auth-oauth')?.classList.add('hidden');
-        if (formForgot) formForgot.classList.remove('hidden');
+        window.AuthEcran.onglet('oubli');
         const fe = document.getElementById('forgot-email');
         const se = document.getElementById('signin-email');
         if (fe && se && !fe.value) fe.value = se.value.trim();
-        clearMsg();
         if (fe) fe.focus();
     });
     const btnBackLogin = document.getElementById('btn-back-login');
-    if (btnBackLogin) btnBackLogin.addEventListener('click', () => {
-        if (formForgot) formForgot.classList.add('hidden');
-        formLogin.classList.remove('hidden');
-        document.getElementById('auth-oauth')?.classList.remove('hidden');
-        clearMsg();
-    });
+    if (btnBackLogin) btnBackLogin.addEventListener('click', () => window.AuthEcran.onglet('connexion'));
     const btnSendReset = document.getElementById('btn-send-reset');
     if (btnSendReset) btnSendReset.addEventListener('click', async () => {
         const email = (document.getElementById('forgot-email').value || '').trim();
@@ -738,7 +730,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const { error } = await _supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
             if (error) throw error;
-            showMsg('📩 Si un compte existe pour ' + email + ", un lien de réinitialisation vient d'être envoyé. Pense à vérifier les spams.", 'success');
+            showMsg('Si un compte existe pour ' + email + ", un lien de réinitialisation vient d'être envoyé. Pense à vérifier les spams.", 'success');
         } catch (e) {
             showMsg(translateAuthError(e.message), 'error');
         } finally {
@@ -760,7 +752,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const { error } = await _supabase.auth.updateUser({ password: p1 });
             if (error) throw error;
-            showMsg('✅ Mot de passe modifié ! Connexion en cours…', 'success');
+            showMsg('Mot de passe modifié ! Connexion en cours…', 'success');
             history.replaceState(null, '', location.pathname + location.search); // purge le jeton du hash avant de recharger
             setTimeout(() => location.reload(), 1200);
         } catch (e) {
@@ -811,7 +803,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = await SupaAuth.signUpEmail(email, password);
             if (data.user && !data.session) {
                 retenirCompte();
-                showMsg('✅ Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse.', 'success');
+                showMsg('Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse.', 'success');
             } else if (data.user) {
                 marquerConnecte();
                 const emailEl = document.getElementById('auth-user-display');
@@ -822,7 +814,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) {
             showMsg(translateAuthError(e.message), 'error');
         } finally {
-            btnSignUp.disabled = false; btnSignUp.textContent = "S'inscrire";
+            btnSignUp.disabled = false; btnSignUp.textContent = 'Créer mon compte';
         }
     });
 
@@ -854,7 +846,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- Afficher / masquer les mots de passe ---
     // Appliqué à tous les champs `type="password"` de la page : chaque champ reçoit un
-    // œil cliquable. Générique, donc tout futur champ en bénéficie sans modification.
+    // bouton « voir ». Générique, donc tout futur champ en bénéficie sans modification.
     document.querySelectorAll('input[type="password"]').forEach(input => {
         if (input.parentElement && input.parentElement.classList.contains('pw-wrap')) return;
         const wrap = document.createElement('div');
@@ -865,14 +857,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const eye = document.createElement('button');
         eye.type = 'button';                 // sans ça, le bouton soumettrait le formulaire
         eye.className = 'pw-eye';
-        eye.textContent = '👁';
+        eye.textContent = 'voir';
         eye.title = 'Afficher le mot de passe';
         eye.setAttribute('aria-label', 'Afficher le mot de passe');
         eye.setAttribute('aria-pressed', 'false');
         eye.addEventListener('click', () => {
             const shown = input.type === 'text';
             input.type = shown ? 'password' : 'text';
-            eye.textContent = shown ? '👁' : '🙈';
+            eye.textContent = shown ? 'voir' : 'cacher';
             const label = shown ? 'Afficher le mot de passe' : 'Masquer le mot de passe';
             eye.title = label;
             eye.setAttribute('aria-label', label);

@@ -48,7 +48,7 @@
                   text: 'Saisis les valeurs : modificateurs et compétences se calculent seuls. Le rond devant une compétence passe de ○ à ● (maîtrise) puis ★ (expertise).',
                   example: 'Dextérité 16 donne +3. Avec la maîtrise en Discrétion au niveau 1, la compétence affiche +5.' },
                 { sel: '#widget-inventory', title: 'Le sac à dos',
-                  text: 'La ligne du haut ajoute un objet en un geste. Taper le début d’un nom propose les objets des règles, avec poids, prix et description.',
+                  text: 'La ligne du haut ajoute un objet en un geste. Taper le début d’un nom propose les objets de « Mon contenu », avec poids, prix et description.',
                   example: 'Tape « Corde » puis ＋ : elle arrive dans le sac avec son poids. Le crayon ✎ ouvre sa fiche complète.' },
                 { sel: '#widget-traits', title: 'Capacités & dons',
                   text: 'Tes aptitudes de classe, traits d’espèce et dons, chacun avec sa description dépliable. L’assistant et la montée de niveau les ajoutent pour toi.',
@@ -102,7 +102,7 @@
             pitch: 'Grimoire, emplacements, concentration, repos.',
             steps: [
                 { sel: '#widget-magic', title: 'Le grimoire',
-                  text: 'Ouvre le livre pour ajouter tes sorts : la recherche des règles remplit niveau, portée, durée, composantes et description. Prépare-les d’un clic.',
+                  text: 'Ouvre le livre pour ajouter tes sorts. Ceux de « Mon contenu » se remplissent tout seuls : niveau, portée, durée, composantes et description. Prépare-les d’un clic.',
                   example: 'Ajoute « Projectile magique » : tout arrive seul, prêt à être lancé.' },
                 { sel: '#spell-slots-grid', title: 'Les emplacements de sorts',
                   text: 'Chaque pastille est un emplacement : un clic le dépense, le repos long les rend. « ⚙️ Gérer » règle leur nombre.',
@@ -123,7 +123,7 @@
             pitch: 'Recherche, états, base de règles, contenu perso.',
             steps: [
                 { sel: '#btn-global-search-trigger', title: 'La recherche',
-                  text: 'La loupe fouille ta fiche et toute la base de règles : sorts, monstres, objets, états.',
+                  text: 'La loupe fouille ta fiche, les règles, les états et tout ton contenu.',
                   example: 'Cherche « Agrippé » : la définition s’ouvre sans quitter la fiche.' },
                 { sel: '#conditions-track-container', title: 'Les états',
                   text: 'Coche un état subi par ton personnage : un voile coloré te le rappelle à l’écran tant qu’il dure.',
@@ -132,7 +132,7 @@
                   text: 'Depuis l’accueil, « 📖 Règles du jeu » ouvre la base complète, en édition 2014 ou 2024 : filtres, vue tableau, fiches détaillées.',
                   example: 'Les sorts de Magicien de niveau 3, triés par école, en deux clics.' },
                 { title: 'Mon contenu',
-                  text: 'Dans les règles, « ✍️ Mon contenu » crée tes classes, espèces, sorts, objets et monstres. Ils apparaissent ensuite partout, comme le contenu officiel.',
+                  text: 'Dans les règles, « ✍️ Mon contenu » crée tes classes, espèces, sorts, objets et monstres. Tu peux aussi importer un fichier. Ils apparaissent ensuite partout : fiche, assistant, montée de niveau.',
                   example: 'Copie le Guerrier, renomme-le « Chevalier-mage » et ajoute ses aptitudes : l’assistant le proposera.' }
             ]
         },

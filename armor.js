@@ -85,7 +85,8 @@
             name: e.name, kind, srdId: e.id,
             base: ac.base != null ? ac.base : (kind === 'shield' ? 2 : 10),
             dexMax: kind === 'medium' ? (ac.max_bonus != null ? ac.max_bonus : 2) : null,
-            strMin: e.str_minimum || '', stealthDis: !!e.stealth_disadvantage
+            strMin: e.str_minimum || '', stealthDis: !!e.stealth_disadvantage,
+            isMagic: !!e.magic_bonus, magic: e.magic_bonus || 0, resist: e.resist || []
         });
     }
 
@@ -167,7 +168,7 @@
     async function loadSrd() {
         if (!window.SRD) return;
         try {
-            const all = await window.SRD.category('equipment');
+            const all = (await window.SRD.category('equipment')).concat(await window.SRD.category('magic-items'));
             srdArmors = (all || []).filter(e => e.armor_class && (e.category === 'armor' || e.armor_category));
         } catch (e) { srdArmors = []; }
         const dl = ov && ov.querySelector('#ac-srd-list');
@@ -243,9 +244,9 @@
                 <h3>Armures &amp; boucliers</h3>
                 <div class="ac-list">${d.armors.length
                     ? d.armors.map(armorCard).join('')
-                    : '<p class="ac-empty">Aucune armure pour l’instant. Ajoute celle du SRD ou crée la tienne.</p>'}</div>
+                    : '<p class="ac-empty">Aucune armure pour l’instant. Crée la tienne, ou ajoute-en une de « Mon contenu ».</p>'}</div>
                 <div class="ac-add">
-                    <input type="text" class="ac-in" data-ac="srd-query" list="ac-srd-list" placeholder="🔍 Cotte de mailles, bouclier, armure de cuir…" aria-label="Armure du SRD">
+                    <input type="text" class="ac-in" data-ac="srd-query" list="ac-srd-list" placeholder="🔍 Cotte de mailles, bouclier, armure de cuir…" aria-label="Armure de Mon contenu">
                     <datalist id="ac-srd-list">${srdArmors.map(a => `<option value="${esc(a.name)}">`).join('')}</datalist>
                     <button type="button" class="ac-btn ac-primary" data-ac="add-srd">Ajouter</button>
                     <button type="button" class="ac-btn" data-ac="add-custom">✚ Armure maison</button>
@@ -436,6 +437,7 @@
                 if (!x) return;
                 const a = x.armor_class ? fromSrd(x) : newArmor(x);
                 d.armors.push(a);
+                if (o.porter) wear(d, a, true);      // remplace celle qui était portée
                 if (o.equip && !d.armors.some(y => y !== a && y.equipped && sameSlot(y, a))) a.equipped = true;
             });
             if (o.auto) d.auto = true;

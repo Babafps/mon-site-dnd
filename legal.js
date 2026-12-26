@@ -503,12 +503,9 @@
     }
 
     function mountFooters() {
-        // Sur l'écran de connexion, le pied va DANS la carte : l'écran lui-même
-        // est une boîte flexible qui centre son unique enfant, un second
-        // enfant partirait se poser à côté.
         const spots = [
             document.querySelector('#home-screen .home-container'),
-            document.querySelector('#login-screen .auth-card'),
+            document.querySelector('#login-screen .cnx-pied'),
             document.querySelector('#vitrine-screen .vit-pied')
         ];
         spots.forEach(el => {

@@ -18,7 +18,14 @@
 (function () {
     'use strict';
 
-    const CACHE_NAME = 'srd-data-v1';
+    const CACHE_NAME = 'srd-data-v3';
+    // L'ancienne réserve hors connexion contenait encore les classes et les sorts.
+    try { if ('caches' in window) ['srd-data-v1', 'srd-data-v2'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
+
+    // Le site ne livre que les règles générales et les états. Tout le reste vient des
+    // joueurs (« Mon contenu ») : pour ces catégories, aucun fichier à télécharger.
+    const APPORTE_PAR_LES_JOUEURS = new Set(['classes', 'races', 'backgrounds', 'feats', 'spells',
+        'equipment', 'monsters', 'magic-items']);
     const memory = new Map();          // url -> données déjà analysées
     const inflight = new Map();        // url -> promesse en cours (évite les doublons)
 
@@ -214,17 +221,23 @@
         return out;
     }
 
-    /** Sous-classes / sous-races perso rattachées à une entrée (SRD ou perso). */
-    function hbChildrenOf(cat, parentId) {
+    /** Sous-classes / sous-races rattachées à une entrée. Le lien se fait par
+     *  identifiant ; si le parent d'origine n'existe pas ici (ancienne classe du site,
+     *  fichier venu d'ailleurs), on se rabat sur son nom. */
+    function hbChildrenOf(cat, parentId, parentName) {
         const sub = HB_SUB.find(t => t.cat === cat);
         if (!sub) return [];
-        return (hbAll()[sub.id] || []).filter(e => e.parent === parentId);
+        const parents = new Set(HOMEBREW_TYPES.filter(t => t.cat === cat && !t.parent)
+            .flatMap(t => (hbAll()[t.id] || []).map(e => e.id)));
+        const nom = fold(parentName || '');
+        return (hbAll()[sub.id] || []).filter(e => e.parent === parentId
+            || (!!nom && !parents.has(e.parent) && fold(e.parent_name || '') === nom));
     }
 
     /** Greffe les enfants perso sur une entrée du SRD, sans toucher au cache. */
     function withHbChildren(cat, e) {
         if (!e) return e;
-        const kids = hbChildrenOf(cat, e.id);
+        const kids = hbChildrenOf(cat, e.id, e.name);
         if (!kids.length) return e;
         const key = cat === 'races' ? 'subraces' : 'subclasses';
         return Object.assign({}, e, { [key]: (e[key] || []).concat(kids) });
@@ -357,7 +370,7 @@
 
     /** Fiche complète d'une catégorie (télécharge le fichier une seule fois). */
     async function category(cat) {
-        const d = await load(base() + cat + '.json');
+        const d = APPORTE_PAR_LES_JOUEURS.has(cat) ? {} : await load(base() + cat + '.json');
         const srd = d.entries || d.sections || [];
         if (cat === 'rules') return srd;
         const mine = HB_MAIN.filter(t => t.cat === cat)
@@ -503,6 +516,7 @@
     /** Précharge en tâche de fond, sans bloquer (pour le mode hors connexion). */
     function preload(cats) {
         (cats || ['index']).forEach(c => {
+            if (APPORTE_PAR_LES_JOUEURS.has(c)) return;
             const url = base() + (c === 'index' ? 'index.json' : c + '.json');
             load(url).catch(() => {});
         });
@@ -700,12 +714,19 @@
                  + NAMED(e.bonus_actions, 'Actions bonus')
                  + NAMED(e.reactions, 'Réactions')
                  + (e.legendary_intro ? `<h4 class="rw-h">Actions légendaires</h4><p>${txt(e.legendary_intro)}</p>` : '')
-                 + NAMED(e.legendary_actions, e.legendary_intro ? '' : 'Actions légendaires');
+                 + NAMED(e.legendary_actions, e.legendary_intro ? '' : 'Actions légendaires')
+                 + (e.desc && e.desc.length ? '<hr class="rw-sep">' + P(e.desc) : '');
         }
         if (cat === 'magic-items') {
             return KV('Type', e.type) + KV('Rareté', e.rarity)
                  + (e.attunement ? `<p><b>Harmonisation requise</b>${e.attunement_note ? ' ' + esc(e.attunement_note) : ''}</p>` : '')
-                 + '<hr class="rw-sep">' + P(e.desc);
+                 + (e.damage ? KV('Dégâts', `${e.damage.dice}${e.magic_bonus ? '+' + e.magic_bonus : ''} ${dmgFr(e.damage.type)}`
+                     + (e.bonus_damage || []).map(d => ` + ${d.dice} ${dmgFr(d.type)}`).join('')) : '')
+                 + (e.damage && e.magic_bonus ? KV('Pour toucher', '+' + e.magic_bonus) : '')
+                 + (e.armor_class ? KV('CA', (e.armor_category === 'Shield' ? '+' : '') + (e.armor_class.base + (e.magic_bonus || 0)) + (e.armor_class.dex_bonus ? ' + mod. Dex' : '')) : '')
+                 + (e.chargesMax ? KV('Charges', String(e.chargesMax)) : '')
+                 + '<hr class="rw-sep">' + P(e.desc)
+                 + NAMED((e.powers || []).map(p => ({ name: p.name + (p.chargesMax ? ` (${p.chargesMax} fois)` : ''), text: p.text })), 'Pouvoirs');
         }
         if (cat === 'equipment') {
             return KV('Prix', e.cost) + (e.weight_kg != null ? KV('Poids', String(e.weight_kg).replace('.', ',') + ' kg') : '')

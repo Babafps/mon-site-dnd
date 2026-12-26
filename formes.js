@@ -182,7 +182,7 @@
         const t = type === 'metamorphose' ? 'metamorphose' : 'forme-sauvage';
         const [regles, liste] = await Promise.all([reglesForme(t), betes()]);
         if (!liste.length) {
-            await window.Dialogue.informer({ titre: NOM_TYPE[t], type: 'erreur', message: 'Le bestiaire n’a pas pu être lu (hors ligne ?). Réessaie une fois connecté.' });
+            await window.Dialogue.informer({ titre: NOM_TYPE[t], type: 'erreur', message: 'Aucune bête pour l’instant : crée ou importe des monstres de type « Bête » dans « Mon contenu ».' });
             return null;
         }
         let choisie = null;

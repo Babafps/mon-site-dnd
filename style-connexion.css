@@ -1,0 +1,60 @@
+/* La page de connexion : la porte de la taverne. Même cuir sombre que l'accueil,
+   dans les deux thèmes, avec les pièces communes de style-modele.css. */
+
+#login-screen.bb { --fond: #2e241d; --encre: #e8dcc4; --trait: #8c7355; --or: #d2a55c; --sur-or: #2e241d; --sang: #f0907a; --reussite: #9ccb8f; --creux: rgba(232,220,196,.06);
+    position: fixed; inset: 0; z-index: 9999; overflow-y: auto; background: var(--fond); font-size: 1.12rem; text-align: left; }
+.cnx-page { display: flex; flex-direction: column; min-height: 100%; max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+.cnx-haut { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; padding: 1rem 0; }
+.cnx-marque { display: flex; align-items: center; gap: .6rem; font: 400 1.35rem var(--bb-capitales); }
+.cnx-salle { flex: 1; display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 25rem); justify-content: center; align-items: center; gap: 2rem 5rem; padding: 1rem 0 2rem; }
+
+/* --- La porte, et le gobelin derrière le judas --- */
+.cnx-porte svg { display: block; width: 100%; fill: none; stroke: var(--trait); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cnx-porte .cnx-fin { stroke-width: 1.2; }
+.cnx-porte .cnx-trou { fill: #1b1410; }
+.cnx-gobelin { stroke: var(--encre); }
+.cnx-yeux { stroke: var(--or); }
+.cnx-paupieres { display: none; }
+/* Il ne regarde pas un mot de passe caché. */
+#login-screen:has(input[type="password"]:focus) .cnx-yeux { display: none; }
+#login-screen:has(input[type="password"]:focus) .cnx-paupieres { display: inline; }
+#login-screen:has(.auth-message--error:not(.hidden)) .cnx-yeux { stroke: var(--sang); }
+
+/* --- Le formulaire --- */
+#login-screen .cnx-titre { margin: 0; padding: 0; border: 0; background: none; font: 400 clamp(2.2rem, 5vw, 3.1rem)/1.05 var(--bb-capitales); color: var(--encre);
+    text-align: left; text-transform: none; text-shadow: none; letter-spacing: 0; }
+#login-screen .cnx-titre::before, #login-screen .cnx-titre::after { content: none; }
+#login-screen .cnx-sous { margin: .5rem 0 1.4rem; }
+.cnx-onglets { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin-bottom: 1.2rem; }
+#login-screen .cnx-onglets button { width: auto; margin: 0; padding: .5rem 0; min-height: 2.75rem; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--encre);
+    font: 1.25rem var(--bb-capitales); text-transform: none; letter-spacing: 0; opacity: .75; cursor: pointer; }
+#login-screen .cnx-onglets button:hover { opacity: 1; }
+#login-screen .cnx-onglets .active { opacity: 1; color: var(--or); text-decoration: underline wavy 1.5px; text-underline-offset: 8px; }
+#login-screen .cnx-champ { margin: 0 0 1rem; }
+.cnx-champ label { display: block; margin-bottom: .25rem; }
+#login-screen .cnx-champ input { width: 100%; box-sizing: border-box; min-height: 3rem; font-size: 1.1rem; background: var(--creux); }
+#login-screen input:-webkit-autofill { -webkit-text-fill-color: var(--encre); box-shadow: inset 0 0 0 5rem #3a2f26; caret-color: var(--encre); }
+#login-screen .bb-btn-plein { display: block; width: 100%; margin-top: 1.4rem; font-size: 1.35rem; min-height: 3.4rem; }
+#login-screen .cnx-accueil .bb-lien { display: block; margin: .5rem auto 0; }
+#login-screen .pw-wrap input { padding-right: 5rem; }
+#login-screen .pw-eye { position: absolute; top: 0; right: .3rem; bottom: 0; width: auto; height: auto; margin: 0; padding: 0 .6rem; transform: none; background: none; border: 0; box-shadow: none;
+    color: var(--encre); font: italic 1rem var(--bb-texte); text-transform: none; opacity: .85; cursor: pointer; }
+#login-screen .pw-eye:hover { color: var(--or); opacity: 1; }
+#login-screen .auth-message { margin: 0 0 1.2rem; padding: .1rem 0 .1rem .9rem; background: none; border: 0; border-left: 3px solid var(--reussite); border-radius: 0; color: var(--reussite); font: inherit; }
+#login-screen .auth-message--error { border-color: var(--sang); color: var(--sang); }
+
+/* Discord et Google : leurs couleurs, notre coup de crayon. */
+#login-screen .auth-oauth { gap: .6rem; margin: 0 0 1.1rem; }
+#login-screen .auth-oauth-btn { min-height: 3rem; margin: 0; border-radius: 12px 4px 10px 5px / 5px 10px 4px 12px; text-transform: none; letter-spacing: 0; }
+#login-screen .auth-ou { margin: .5rem 0 0; color: var(--encre); font: italic 1rem var(--bb-texte); }
+#login-screen .auth-ou::before, #login-screen .auth-ou::after { height: 0; background: none; border-top: 1px dashed var(--trait); }
+
+.cnx-pied { padding-bottom: 1rem; }
+#login-screen .legal-foot, #login-screen .legal-foot * { color: var(--encre); }
+
+/* Téléphone : il ne reste de la porte que le judas. */
+@media (max-width: 760px) {
+    .cnx-salle { grid-template-columns: minmax(0, 25rem); align-content: start; gap: 1.2rem; padding-top: 0; }
+    .cnx-porte { height: 8.2rem; overflow: hidden; }
+    .cnx-porte svg { width: 15rem; margin: -4.55rem auto 0; }
+}

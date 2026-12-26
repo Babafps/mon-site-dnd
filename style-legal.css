@@ -74,7 +74,6 @@ body.theme-dark .legal-out.is-err { color: #ff9c8f; }
     display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
     gap: 4px 8px; margin-top: 18px; padding: 12px 6px 4px;
 }
-#login-screen .legal-foot { margin-top: 14px; }
 .legal-foot-link:hover { opacity: 1; color: var(--accent-color); }
 @media (max-width: 620px) {
     .legal-wrap { padding: 16px 14px 22px; border-radius: var(--radius-sm); }

@@ -47,7 +47,8 @@
         // (les styles de carte se gagnent par exploits : le registre d'abord)
         'carte-heros': { js: ['hero-card.js', 'hero-card-styles.js'], css: ['style-carte-heros.css'], apres: ['secrets'] },
         regles: { js: ['rules-page.js'], css: ['style-regles.css'] },
-        'contenu-perso': { js: ['homebrew.js'], css: ['style-contenu-perso.css'] },
+        'contenu-perso': { js: ['coller-texte.js', 'homebrew.js'], css: ['style-contenu-perso.css'] },
+        createur: { js: ['createur-objet.js'], css: ['style-createur.css'] },
         'export-import': { js: ['sheet-io.js'], css: ['style-export-import.css'] },
         impression: { js: ['fiche-layout.js', 'print-sheet.js'] },
         'cartes-sorts': { js: ['cartes-sorts.js'], apres: ['impression'] },
@@ -339,9 +340,9 @@
         const decouverte = !!(lu('dnd-discover-offered') || lu('dnd-pj-tuto-done'));
         setTimeout(() => {
             if (lu('dnd-pj-wizard-pending') || (decouverte && !lu(id + '_dnd-pj-wizard-off'))) {
-                window.PjTutorial.demarrer().catch(() => {});
+                Promise.resolve(window.PjTutorial.demarrer()).catch(() => {});
             }
         }, 900);
-        if (!decouverte) setTimeout(() => window.Discover.offer().catch(() => {}), 1800);
+        if (!decouverte) setTimeout(() => Promise.resolve(window.Discover.offer()).catch(() => {}), 1800);
     });
 })();

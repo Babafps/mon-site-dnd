@@ -4,9 +4,8 @@
 // Chargé à la demande : au clic sur « 📖 Bestiaire » du module Compagnons, ou
 // sur 📖 d'une carte de compagnon (la remplir depuis une créature).
 //
-// Les créatures viennent de SRD.category('monsters') : le bestiaire de
-// l'édition du personnage (2014 : SRD 5.1, 2024 : SRD 5.2.1) et le contenu
-// perso, qui a la même forme. Rien n'est écrit en dur.
+// Les créatures viennent de SRD.category('monsters'), donc de « Mon contenu » :
+// le site n'en livre aucune.
 //
 // Ce qui est recopié : nom, CA, PV, vitesse, les six caractéristiques et les
 // attaques. Une attaque est une action dont le texte donne un bonus au
@@ -114,7 +113,7 @@
                 return `<label class="dlg-choix-opt"><input type="radio" name="bst-choix" value="${esc(m.id)}"${m.id === choisiId ? ' checked' : ''}>
                     <span class="dlg-choix-carte"><span class="dlg-choix-txt"><b>${esc(m.name)}</b><i>${esc(detail)}</i></span>
                     ${m.source === 'perso' ? '<span class="dlg-choix-note">perso</span>' : ''}</span></label>`;
-            }).join('') : '<p class="compact-empty">Aucune créature ne correspond.</p>';
+            }).join('') : `<p class="compact-empty">${tries.length ? 'Aucune créature ne correspond.' : 'Aucune créature pour l’instant : crée ou importe des monstres dans « Mon contenu ».'}</p>`;
             compte.textContent = vus.length > MAX_AFFICHES
                 ? `${vus.length} créatures — les ${MAX_AFFICHES} premières sont affichées, affine la recherche.`
                 : `${vus.length} créature${vus.length > 1 ? 's' : ''}.`;

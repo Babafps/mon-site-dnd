@@ -251,12 +251,6 @@ body.concentrating-mode #concentration-glow {
     margin: 0 auto 2px;
     filter: drop-shadow(0 4px 12px rgba(0,0,0,0.45));
 }
-.auth-logo img {
-    display: block;
-    width: 92px; height: 92px;
-    margin: 0 auto;
-    filter: drop-shadow(0 3px 9px rgba(0,0,0,0.4));
-}
 /* Fiche : emblème CENTRÉ au-dessus du titre (et non collé à sa gauche — le h1 porte
    déjà un ⚜ de chaque côté, un logo inline cassait la symétrie). Volontairement plus
    petit qu'à l'accueil : c'est la fiche du personnage, pas une page de marque. */
@@ -1326,11 +1320,9 @@ body.theme-dark .auth-card {
     color: var(--text-color);
 }
 body.theme-dark .home-title,
-body.theme-dark .home-container h2,
-body.theme-dark .auth-title { color: var(--accent-color); }
+body.theme-dark .home-container h2 { color: var(--accent-color); }
 body.theme-dark .home-title { border-bottom-color: rgba(196,155,53,0.5); text-shadow: 0 2px 6px rgba(0,0,0,0.5); }
-body.theme-dark .home-container p,
-body.theme-dark .auth-subtitle { color: #c2b094; }
+body.theme-dark .home-container p { color: #c2b094; }
 body.theme-dark .char-card {
     background: linear-gradient(160deg, #2a211a, #241d17);
     border-color: rgba(196,155,53,0.22);
@@ -1342,14 +1334,11 @@ body.theme-dark .char-info span { color: #b6a484 !important; }
 body.theme-dark .char-card:hover { background: var(--primary-color); }
 body.theme-dark .char-card:hover .char-info,
 body.theme-dark .char-card:hover .char-info span { color: var(--accent-color) !important; }
-body.theme-dark .new-char-box input,
-body.theme-dark .auth-field input {
+body.theme-dark .new-char-box input {
     background: rgba(255,255,255,0.06);
     color: var(--text-color);
     border-color: rgba(196,155,53,0.3);
 }
-body.theme-dark .auth-tab { color: #b6a484; }
-body.theme-dark .auth-tab.active { color: var(--accent-color); }
 
 /* ============================================================
    SPELL STATS
@@ -1977,60 +1966,12 @@ body.theme-dark .ability-config-row .ab-cfg-name { background: #2a2118; color: v
 }
 .auth-card > * { position: relative; z-index: 1; }
 
-.auth-logo { font-size: 3rem; text-align: center; margin-bottom: 8px; line-height: 1; animation: swordSpin 1s cubic-bezier(0.34,1.56,0.64,1); }
-@keyframes swordSpin {
-    from { transform: scale(0) rotate(-180deg); opacity: 0; }
-    to   { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-.auth-title { font-family: 'Cinzel', serif; color: var(--primary-color); text-align: center; font-size: 1.85rem; margin: 0 0 5px; letter-spacing: 0.06em; text-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-.auth-subtitle { color: #999; font-size: 0.85rem; text-align: center; margin: 0 0 22px; font-style: italic; }
-.auth-tabs { display: flex; gap: 0; border-bottom: 2px solid rgba(122,40,40,0.15); margin-bottom: 22px; }
-.auth-tab { flex: 1; background: none; border: none; padding: 10px 0; font-family: 'Cinzel', serif; font-size: 0.9rem; color: #bbb; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: var(--transition-smooth); }
-.auth-tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
-.auth-tab:hover:not(.active) { color: #777; }
-.auth-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
-.auth-field label { font-size: 0.78rem; font-weight: bold; color: #7a6855; text-transform: uppercase; letter-spacing: 0.06em; }
-.auth-field input {
-    width: 100%; padding: 11px 14px;
-    border: 1.5px solid var(--soft-border); border-radius: 9px;
-    font-size: 0.95rem; font-family: 'Lora', serif;
-    background: rgba(255,255,255,0.7); outline: none;
-    transition: var(--transition-smooth); box-sizing: border-box;
-}
-.auth-field input:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(122,40,40,0.1);
-    background: rgba(255,255,255,0.95);
-}
-.auth-btn-primary {
-    width: 100%; padding: 14px;
-    background: linear-gradient(160deg, var(--primary-hover) 0%, var(--primary-color) 100%);
-    color: white; border: none; border-radius: var(--radius-sm);
-    font-family: 'Cinzel', serif; font-size: 1rem; font-weight: bold;
-    letter-spacing: 0.06em; cursor: pointer;
-    transition: var(--transition-smooth); margin-top: 4px;
-    box-shadow: 0 4px 16px rgba(122,40,40,0.32), var(--inner-highlight);
-}
-.auth-btn-primary:hover:not(:disabled) {
-    box-shadow: 0 6px 20px rgba(122,40,40,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
-    transform: translateY(-2px);
-    filter: brightness(1.1);
-}
-.auth-btn-primary:active:not(:disabled) { transform: translateY(0); }
-.auth-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 .auth-message { border-radius: 9px; padding: 11px 15px; font-size: 0.875rem; margin-bottom: 14px; line-height: 1.45; }
 .auth-message--error { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
 .auth-message--success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
-.auth-link { display: block; width: 100%; background: none; border: none; margin-top: 12px; padding: 4px; font-family: 'Lora', serif; font-size: 0.85rem; color: #7a6855; cursor: pointer; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
-.auth-link:hover { color: var(--primary-color); }
-.auth-forgot-hint { font-size: 0.85rem; color: #7a6855; line-height: 1.45; margin: 0 0 14px; }
-body.theme-dark .auth-link { color: #b6a484; }
-body.theme-dark .auth-link:hover { color: var(--accent-color); }
-body.theme-dark .auth-forgot-hint { color: #c2b094; }
-.auth-spinner { width: 38px; height: 38px; border: 3px solid rgba(122,40,40,0.15); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 0.75s linear infinite; margin: 14px auto 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #auth-user-display { font-size: 0.75rem; color: #999; text-align: center; padding: 2px 0 6px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 480px) { .auth-card { padding: 28px 20px 24px; margin: 12px; max-width: 100%; } .auth-title { font-size: 1.4rem; } }
+@media (max-width: 480px) { .auth-card { padding: 28px 20px 24px; margin: 12px; max-width: 100%; } }
 
 /* ============================================================
    SKILL PROF BUTTONS
@@ -5685,7 +5626,7 @@ body.theme-dark .cos-link { color: var(--accent-color); }
     display: flex; flex-direction: column; gap: 6px; padding: 9px 10px;
     border: 1px solid var(--soft-border); border-radius: 3px; background: var(--glass-bg);
 }
-.pw-row.is-spent { opacity: .55; }
+.pw-row.is-spent { opacity: .8; }
 .pw-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pw-head strong { font-family: 'Cinzel', serif; font-size: .92rem; }
 .pw-ch {
@@ -5694,6 +5635,7 @@ body.theme-dark .cos-link { color: var(--accent-color); }
     border: 1px solid var(--soft-border); color: var(--text-color);
 }
 .pw-ch.is-empty { color: var(--primary-color); border-color: var(--primary-color); }
+body.theme-dark .pw-ch.is-empty { color: #f0a3a3; border-color: #a85a5a; }
 .pw-rech { font-size: .74rem; opacity: .55; font-style: italic; }
 .pw-desc { margin: 0; font-size: .84rem; line-height: 1.5; opacity: .8; }
 .pw-acts { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -6319,7 +6261,7 @@ input[type="password"]:focus, select:focus, textarea:focus {
     padding: 6px 12px; font-weight: 600; font-size: .8rem; letter-spacing: .02em;
 }
 /* Les grands boutons d'action gardent de la présence, sans redevenir massifs. */
-.atkq-btn.is-primary, .auth-btn-primary { padding: 12px 20px; font-weight: 600; }
+.atkq-btn.is-primary { padding: 12px 20px; font-weight: 600; }
 
 /* ---------- 3. Glisser-déposer ---------- */
 body.ds-grabbing { cursor: grabbing; user-select: none; }
@@ -8149,8 +8091,6 @@ body.theme-dark .pvr-aide { color: #ff9b8f; }
    Couleurs des fournisseurs, comme leurs chartes le demandent :
    Discord « blurple » ; Google blanc cerclé de gris, sombre en mode nuit.
    ============================================================ */
-#login-screen { overflow-y: auto; align-items: flex-start; padding: 16px 0; }
-#login-screen > .auth-card { margin-top: auto; margin-bottom: auto; }
 .auth-oauth { display: flex; flex-direction: column; gap: 9px; margin: 0 0 14px; }
 .auth-oauth[hidden], .auth-oauth-btn[hidden] { display: none; }
 .auth-oauth-btn {
@@ -8174,7 +8114,6 @@ body.theme-dark .auth-oauth-google { background: #131314; color: #e3e3e3; border
 .auth-ou::before, .auth-ou::after { content: ''; flex: 1 1 auto; height: 1px; background: rgba(122,40,40,0.18); }
 body.theme-dark .auth-ou { color: #b6a484; }
 body.theme-dark .auth-ou::before, body.theme-dark .auth-ou::after { background: rgba(196,155,53,0.25); }
-.auth-decouvrir { margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .auth-oauth-btn { transition: none; } }
 
 /* ============================================================
@@ -8196,3 +8135,7 @@ body.est-visiteur #app-screen { display: none !important; }
    rien ne bouge dans le module Notes quand il arrive.
    ============================================================ */
 #new-journal-content:not(.ql-container) { margin-top: 42px; }
+
+
+/* Le bouton du créateur d’objet, entre la ligne d’ajout et la recherche du sac */
+#btn-creer-objet { display: block; width: 100%; min-height: 44px; margin: 0 0 12px; }

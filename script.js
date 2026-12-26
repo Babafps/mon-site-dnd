@@ -1364,7 +1364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (f.saveAbility) setVal('new-spell-save-ability', f.saveAbility);
                     if (f.dmg) { setVal('new-spell-dmg', f.dmg); setVal('new-spell-dmg-type', f.dmgType); }
                     spellSyncMode();
-                    if (window.showAppToast) window.showAppToast(`✨ « ${s.name} » rempli depuis le SRD`);
+                    if (window.showAppToast) window.showAppToast(`✨ « ${s.name} » rempli depuis ton contenu`);
                 }
             });
 
@@ -1400,12 +1400,15 @@ document.addEventListener('DOMContentLoaded', () => {
             // Le remplissage est extrait dans une fonction nommée : l'autocomplétion
             // du nom et le sélecteur « armes standard » du formulaire l'appellent
             // tous les deux, donc une seule règle de remplissage à maintenir.
+            const pouvoirsDepuis = (it) => (it.powers || []).map(p => ({ name: p.name, desc: Array.isArray(p.text) ? p.text.join('\n\n') : (p.text || ''),
+                chargesMax: p.chargesMax != null ? p.chargesMax : null, charges: p.chargesMax != null ? p.chargesMax : null, recharge: p.recharge || 'none' }));
             window.fillAttackFromSrd = (it) => {
                     if (!it) return;
                     if (it.damage) {
                         setVal('new-atk-dmg', it.damage.dice);
                         setVal('new-atk-dmg-type', window.SRDAuto.DMG_FR[it.damage.type] || it.damage.type);
                     }
+                    if (it.magic_bonus) { setVal('new-atk-hit-extra', '+' + it.magic_bonus); setVal('new-atk-dmg-extra', '+' + it.magic_bonus); }
                     if (it.versatile_damage) setVal('new-atk-dmg2', it.versatile_damage);
                     if (it.properties) {
                         setVal('new-atk-props', it.properties
@@ -1425,6 +1428,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (g.recharge) setVal('new-atk-recharge', g.recharge);
                         if (g.rechargeDice) setVal('new-atk-recharge-dice', g.rechargeDice);
                     }
+                    if ((it.powers || []).length || (it.bonus_damage || []).length) {
+                        document.dispatchEvent(new CustomEvent('atk-remplir-magie', { detail: { abilities: pouvoirsDepuis(it),
+                            damages: (it.bonus_damage || []).map(d => ({ dice: d.dice, type: window.SRDAuto.DMG_FR[d.type] || d.type })) } }));
+                    }
+                    if (it.chargesMax) { setVal('new-atk-charges', it.chargesMax); setVal('new-atk-charges-max', it.chargesMax); setVal('new-atk-recharge', it.recharge || 'none'); setVal('new-atk-recharge-dice', it.rechargeDice || ''); }
                     const att = document.getElementById('new-atk-req-attune');
                     if (att && it.attunement) { att.checked = true; }
                     // Le type d'arme vient du SRD : il sert au regroupement et au
@@ -1440,7 +1448,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const auto = document.getElementById('new-atk-auto');
                         if (auto && auto.value === 'manual') auto.value = 'auto';
                     }
-                    if (window.showAppToast) window.showAppToast(`⚔️ « ${it.name} » rempli depuis le SRD`);
+                    if (window.showAppToast) window.showAppToast(`⚔️ « ${it.name} » rempli depuis ton contenu`);
             };
             window.SRDAuto.attach(document.getElementById('new-atk-name'), {
                 categories: ['equipment', 'magic-items'],
@@ -1462,6 +1470,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (it.cost) extra.value = it.cost;
                     if (it.attunement) extra.attunement = true;
                     if (it.type && it.rarity) extra.notes = it.type;
+                    if (it.genre) extra.genre = it.genre;
+                    if ((it.powers || []).length) extra.abilities = pouvoirsDepuis(it);
+                    if (it.chargesMax) Object.assign(extra, { chargesMax: it.chargesMax, charges: it.chargesMax, recharge: it.recharge || 'none', rechargeDice: it.rechargeDice || '' });
                     window._invPrefill = { name: it.name, data: extra };
                     const info = it.cost ? ` — ${it.cost}` : '';
                     if (window.showAppToast) window.showAppToast(`🎒 « ${it.name} »${info}`);
@@ -3412,7 +3423,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             if (!cls) {
-                plan.warnings.push('Classe introuvable dans les règles : les aptitudes et les '
+                plan.warnings.push('Cette classe n’est pas dans « Mon contenu » : les aptitudes et les '
                     + 'emplacements de sorts ne peuvent pas être déduits. Le reste s’applique quand même.');
             }
             if (!die) plan.warnings.push('Dé de vie inconnu : renseigne-le toi-même dans le bloc Repos.');
@@ -3954,9 +3965,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     : `C’est au niveau ${st.at} que ta classe se spécialise. Le choix s’écrit sur la fiche `
                       + `et vaut pour toutes les montées suivantes.`}</p>
                 <div class="lvup-cards">${cards}</div>
-                <p class="lvup-step-note lvup-lic">Le SRD ne publie qu’une sous-classe par classe :
-                    les autres appartiennent au Manuel des Joueurs et ne sont pas redistribuables.
-                    Crée les tiennes dans <b>Contenu perso</b>, elles apparaîtront ici.</p>`;
+                <p class="lvup-step-note lvup-lic">Il en manque une ? Ajoute-la dans <b>Mon contenu</b>, elle apparaîtra ici.</p>`;
         }
 
         // ---------- Étape 3 : aptitudes ----------
@@ -4027,8 +4036,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <textarea class="lvup-feat-desc" rows="3"
                               placeholder="Ce que le don apporte (rempli tout seul si tu le choisis dans la liste)."
                               aria-label="Description du don"></textarea>
-                    <div class="lvup-feat-note">Le SRD ne publie qu’un don (Empoigneur). Les autres viennent de ton
-                        contenu perso — ou tape simplement le nom, la saisie libre marche toujours.</div>
+                    <div class="lvup-feat-note">La liste vient de « Mon contenu ». Tu peux aussi taper simplement le nom.</div>
                 </div>
                 <div class="lvup-asi-preview" role="status"></div>
             </div>`;
@@ -5296,6 +5304,22 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             /** Objets complets -> sac : [{ name, qty, weight, value, desc }].
              *  Un objet déjà présent voit simplement sa quantité augmenter. */
+            /** Pour le créateur d'objet : une arme, un objet (neuf, ou à la place de `index`). */
+            ajouterArme(a) {
+                attacks.push(Object.assign({ mode: 'attack', bonus: '', saveDC: '', saveAbility: '', bonusDmg: '', bonusDmgType: '', noProf: false }, a));
+                setStore('dnd-attacks', attacks); renderAttacks();
+            },
+            remplacerArme(a, index) { attacks[index] = a; setStore('dnd-attacks', attacks); renderAttacks(); },
+            /** Le formulaire complet, sur une arme donnée ou sur la dernière ajoutée. */
+            armeComplete: (index) => editAttackComplet(index != null ? index : attacks.length - 1),
+            sauverObjet(it, index) {
+                if (index != null && inventory[index]) inventory[index] = Object.assign({}, inventory[index], it);
+                else inventory.push(it);
+                setStore('dnd-inventory', inventory); renderInventory();
+            },
+            onglets: (ou) => (ou === 'attaques' ? atkCategories : invCategories).slice(),
+            /** Les bottes d'arme n'existent qu'en 5.5e. */
+            bottes: () => edition2024() ? Object.entries(BOTTES).map(([id, b]) => ({ id, nom: b.nom, effet: b.effet })) : [],
             addItems(items) {
                 let added = 0;
                 (items || []).forEach(it => {
@@ -7357,7 +7381,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /** La botte que le manuel 2024 attribue à cette arme du SRD, ou null.
          *  Les armes du SRD 2024 la portent elles-mêmes (`mastery`) ; la table
          *  ci-dessus ne sert qu'aux armes 2014, qui n'en ont pas. */
-        const botteDuSrd = (w) => (edition2024() && w && ((BOTTES[w.mastery] && w.mastery) || BOTTE_PAR_ARME[w.id])) || null;
+        const botteDuSrd = (w) => (edition2024() && w && ((BOTTES[w.mastery] && w.mastery) || BOTTE_PAR_ARME[String(w.id).replace(/^perso-srd\d+e-/, '')])) || null;
 
         // ---------- Dégâts additionnels et capacités, en nombre libre ----------
         // Une arme ne portait qu'UN type de dégâts bonus (bonusDmg/bonusDmgType).
@@ -7588,7 +7612,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const pouvoirs = weaponPowers(atk);
             if (!pouvoirs.length) return;
 
-            const html = pouvoirs.map((p, i) => {
+            row.insertAdjacentHTML('beforeend',
+                `<div class="atk-powerbox"><div class="pw-title">Capacités de ${escAb(atk.name)}</div>${pouvoirsHtml(pouvoirs)}</div>`);
+            const b = row.querySelector('.atk-powers'); if (b) b.setAttribute('aria-expanded', 'true');
+        }
+
+        /** Les lignes de pouvoirs, pour une arme comme pour un objet du sac. */
+        function pouvoirsHtml(pouvoirs) {
+            return pouvoirs.map((p, i) => {
                 const illimite = p.chargesMax == null;
                 const reste = parseInt(p.charges, 10) || 0;
                 const vide = !illimite && reste <= 0;
@@ -7605,21 +7636,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>`;
             }).join('');
-
-            row.insertAdjacentHTML('beforeend',
-                `<div class="atk-powerbox"><div class="pw-title">Capacités de ${escAb(atk.name)}</div>${html}</div>`);
-            const b = row.querySelector('.atk-powers'); if (b) b.setAttribute('aria-expanded', 'true');
         }
 
         /** Une capacité utilisée : on décompte, on annonce, on garde le panneau ouvert. */
         function utiliserPouvoir(index, pi) {
             const atk = attacks[index]; if (!atk) return;
             const p = weaponPowers(atk)[pi]; if (!p) return;
+            if (!depenserPouvoir(p)) return;
+            setStore('dnd-attacks', attacks);
+            majPouvoirs(index);
+        }
+
+        /** Dépense une utilisation et l'annonce. Rend false s'il n'en reste plus. */
+        function depenserPouvoir(p) {
             if (p.chargesMax != null) {
                 const reste = parseInt(p.charges, 10) || 0;
-                if (reste <= 0) return;
+                if (reste <= 0) return false;
                 p.charges = reste - 1;
-                setStore('dnd-attacks', attacks);
             }
             if (window.showAppToast) {
                 const reste = p.chargesMax == null ? '' : ` — ${p.charges} / ${p.chargesMax}`;
@@ -7632,7 +7665,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const r = rollExpression(des[1].replace(/\s+/g, ''));
                 if (!r.error && window.showAppToast) window.showAppToast(`🎲 ${des[1]} → ${r.total}`);
             }
-            majPouvoirs(index);
+            return true;
         }
 
         function majPouvoirs(index) {
@@ -8105,6 +8138,8 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         })();
 
+        document.addEventListener('atk-remplir-magie', (e) => AtkRep.charger(e.detail));
+
         // Ajout et retrait de lignes
         document.addEventListener('click', (e) => {
             const add = e.target.closest('.afs-add');
@@ -8276,7 +8311,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             async function load() {
                 if (weapons) return weapons;
-                const all = await window.SRD.category('equipment');
+                const all = (await window.SRD.category('equipment')).concat(await window.SRD.category('magic-items'));
                 weapons = (all || []).filter(w => w.weapon_category && w.damage);
                 weapons.sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || a.name.localeCompare(b.name));
                 return weapons;
@@ -8295,7 +8330,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 shown = (weapons || []).filter(matches);
                 cursor = -1;
                 if (!shown.length) {
-                    list.innerHTML = '<p class="atkq-empty">Aucune arme ne correspond.</p>';
+                    list.innerHTML = `<p class="atkq-empty">${(weapons || []).length ? 'Aucune arme ne correspond.' : 'Aucune arme pour l’instant : crée-la à la main, ou ajoute des armes dans « Mon contenu ».'}</p>`;
                     return;
                 }
                 let last = '', html = '';
@@ -8497,7 +8532,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const it = e.target.closest('.atkq-item'); if (!it) return;
                 pick(shown[+it.dataset.i]);
             });
-            q('atkq-scratch').addEventListener('click', () => { editingAttackIndex = -1; atkFormReset(); atkSyncMode(); show(stepFull); });
+            q('atkq-scratch').addEventListener('click', () => {
+                document.getElementById('attack-form-modal').classList.add('hidden');
+                window.charger('createur').then(() => window.CreateurObjet.ouvrir({ genre: 'arme', nom: (input ? input.value : '').trim() }));
+            });
             q('atkq-back').addEventListener('click', () => { show(stepSearch); if (input) input.focus(); });
             q('atkq-cancel').addEventListener('click', () => atkModal.classList.add('hidden'));
             q('atkq-add').addEventListener('click', () => {
@@ -8672,7 +8710,14 @@ document.addEventListener('DOMContentLoaded', () => {
         window.deleteAttack = (index) => { window.deleteWithUndo(attacks, index, attacks[index].name || 'cette attaque', () => setStore('dnd-attacks', attacks), renderAttacks); };
         window.moveAttackUp = (index) => { if(moveWithinFilter(attacks, index, -1, a => activeAtkTab === 'Tout' ? true : (a.category || 'Général') === activeAtkTab)) { setStore('dnd-attacks', attacks); renderAttacks(); } };
         window.moveAttackDown = (index) => { if(moveWithinFilter(attacks, index, 1, a => activeAtkTab === 'Tout' ? true : (a.category || 'Général') === activeAtkTab)) { setStore('dnd-attacks', attacks); renderAttacks(); } };
+        // ✎ : les étapes du créateur. Le formulaire complet reste pour ce qu'elles ne
+        // couvrent pas : jet de sauvegarde et bonus écrits à la main.
         window.editAttack = (index) => {
+            const d = attacks[index]; if(!d) return;
+            if (d.mode === 'save' || !d.autoAbility || d.autoAbility === 'manual') { editAttackComplet(index); return; }
+            ouvrirCreateur({ genre: 'arme', index, item: d });
+        };
+        const editAttackComplet = (index) => {
             const d = attacks[index]; if(!d) return;
             atkFormReset();
             const set = (k, val) => { const el = atkEl(k); if (el) el.value = (val === null || val === undefined) ? '' : val; };
@@ -8712,6 +8757,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!btn || !panel || !listBox || !window.SRD) return;
             let weapons = null;
 
+            // Une arme créée ou importée entre-temps doit apparaître : on refait la liste.
+            document.addEventListener('srd-homebrew-change', () => { weapons = null; });
             const WCAT = { simple: 'Armes courantes', martial: 'Armes de guerre' };
             const catLabel = (w) => {
                 const c = String(w.weapon_category || '').toLowerCase();
@@ -8722,7 +8769,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             async function load() {
                 if (weapons) return weapons;
-                const all = await window.SRD.category('equipment');
+                const all = (await window.SRD.category('equipment')).concat(await window.SRD.category('magic-items'));
                 weapons = (all || []).filter(w => w.weapon_category && w.damage);
                 weapons.sort((a, b) => catLabel(a).localeCompare(catLabel(b)) || a.name.localeCompare(b.name));
                 return weapons;
@@ -8730,7 +8777,7 @@ document.addEventListener('DOMContentLoaded', () => {
             function draw(filter) {
                 const f = window.SRD.fold(filter || '');
                 const shown = weapons.filter(w => !f || window.SRD.fold(w.name).includes(f));
-                if (!shown.length) { listBox.innerHTML = `<p class="atk-picker-empty">Aucune arme ne correspond.</p>`; return; }
+                if (!shown.length) { listBox.innerHTML = `<p class="atk-picker-empty">${weapons.length ? 'Aucune arme ne correspond.' : 'Aucune arme pour l’instant : ajoute-en dans « Mon contenu ».'}</p>`; return; }
                 let last = '';
                 listBox.innerHTML = shown.map(w => {
                     const c = catLabel(w);
@@ -8780,7 +8827,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // ==========================================
         let inventory = getStore('dnd-inventory') || []; let activeInvTabPinned = 'Tout'; let invSearch = ''; let invSortMode = getStore('dnd-inv-sort', false) || 'manual'; let activeInvTabModal = 'Tout';
         const invAttr = (s) => String(s == null ? '' : s).replace(/"/g, '&quot;');
-        const itemModal = document.getElementById('item-form-modal');
 
         function renderInventory() {
             const listEl = document.getElementById('pinned-inventory-list'); if(!listEl) return;
@@ -8820,7 +8866,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         detailRow('Valeur', hasVal(item.value) ? escAb(item.value) : ''),
                         detailRow('Recharge', hasVal(item.chargesMax) ? escAb(rechargeHint(item)) : ''),
                         detailRow('Note', hasVal(item.notes) ? escAb(item.notes) : ''),
-                        hasVal(item.desc) ? `<div class="gear-desc">${escAb(item.desc).replace(/\n/g, '<br>')}</div>` : ''
+                        hasVal(item.desc) ? `<div class="gear-desc">${escAb(item.desc).replace(/\n/g, '<br>')}</div>` : '',
+                        weaponPowers(item).length ? pouvoirsHtml(weaponPowers(item)) : ''
                     ].filter(Boolean).join('');
                     // Pas de flèche sur une corde de chanvre : le panneau n'existe
                     // que si l'objet a vraiment quelque chose à raconter.
@@ -8938,7 +8985,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if(e.target.closest('.ci-toatk')) { itemToAttack(index); return; }
                 if(e.target.closest('.ci-vendre')) { window.charger('bourse').then(() => window.Bourse.vendre(index)).catch(err => window.showAppToast('⚠️ ' + err.message, 'erreur')); return; }
-                if(e.target.closest('.ci-edit')) { openItemModal(index); return; }
+                if(e.target.closest('.ci-edit')) { ouvrirCreateur({ index, item: it }); return; }
+                const pw = e.target.closest('.pw-use, .pw-plus, .pw-full');
+                if(pw) {
+                    const p = weaponPowers(it)[parseInt(pw.dataset.pi, 10)]; if(!p) return;
+                    if(pw.matches('.pw-use')) { if(!depenserPouvoir(p)) return; }
+                    else if(p.chargesMax != null) p.charges = pw.matches('.pw-full') ? p.chargesMax : Math.min(p.chargesMax, (parseInt(p.charges, 10) || 0) + 1);
+                    save();
+                    // La liste vient d'être refaite : on laisse la fiche de l'objet ouverte.
+                    const ligne = invListContainer.querySelector(`[data-i="${index}"]`);
+                    if(ligne && !ligne.classList.contains('is-open')) toggleGearDetail(ligne);
+                    return;
+                }
                 if(e.target.closest('.ci-del')) { window.deleteWithUndo(inventory, index, it.name || 'cet objet', () => setStore('dnd-inventory', inventory), renderInventory); return; }
                 if(e.target.closest('.gear-more, .gear-name, .gear-spacer, .gear-line')) toggleGearDetail(rowEl);
             });
@@ -8951,12 +9009,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if(attacks.some(a => a.name === it.name)) { if(window.showAppToast) window.showAppToast('Cette arme est déjà dans tes attaques.', '#8a6320'); return; }
             attacks.push({
                 name: it.name, category: 'Général', rarity: it.rarity || '', mode: 'attack',
-                bonus: '', dmg: '', dmgType: '', crit: 20,
+                bonus: '', dmg: '', dmgType: '', crit: 20, autoAbility: 'auto', wtype: 'melee',
                 desc: it.desc || '', notes: it.notes || '',
                 reqAttune: !!it.attunement, isAttuned: !!it.attuned,
                 charges: it.charges != null ? it.charges : null,
                 chargesMax: it.chargesMax != null ? it.chargesMax : null,
-                recharge: it.recharge || 'none', rechargeDice: it.rechargeDice || '',
+                recharge: it.recharge || 'none', rechargeDice: it.rechargeDice || '', abilities: weaponPowers(it),
                 ammo: null, ammoMax: null, pinned: false, equipped: !!it.equipped
             });
             setStore('dnd-attacks', attacks); renderAttacks();
@@ -8964,58 +9022,12 @@ document.addEventListener('DOMContentLoaded', () => {
             window.editAttack(attacks.length - 1);
         }
 
-        // ---- Fiche d'objet ----
-        const ITEM_FIELDS = ['name', 'qty', 'weight', 'category', 'value', 'rarity',
-                             'charges', 'charges-max', 'recharge', 'recharge-dice', 'desc', 'notes'];
-        const itemEl = (k) => document.getElementById('new-item-' + k);
-        let editingItemIndex = -1;
-
-        function openItemModal(index) {
-            if(!itemModal) return;
-            editingItemIndex = index;
-            const d = index >= 0 ? inventory[index] : {};
-            const set = (k, val) => { const el = itemEl(k); if(el) el.value = (val === null || val === undefined) ? '' : val; };
-            ITEM_FIELDS.forEach(k => set(k, ''));
-            set('name', d.name); set('qty', parseInt(d.qty, 10) || 1);
-            set('weight', d.weight === '-' ? '' : d.weight);
-            set('category', d.category || 'Général');
-            set('value', d.value); set('rarity', d.rarity);
-            set('charges', d.charges); set('charges-max', d.chargesMax);
-            set('recharge', d.recharge || 'none'); set('recharge-dice', d.rechargeDice);
-            set('desc', d.desc); set('notes', d.notes);
-            const chk = (k, on) => { const el = itemEl(k); if(el) el.checked = !!on; };
-            chk('attunement', d.attunement); chk('attuned', d.attuned);
-            chk('equipped', d.equipped); chk('pinned', d.pinned);
-            const t = document.getElementById('item-modal-title');
-            if(t) t.textContent = index >= 0 ? 'Modifier l’objet' : 'Nouvel objet';
-            itemModal.classList.remove('hidden');
-            setTimeout(() => itemEl('name')?.focus(), 60);
+        // ---- Fiche d'objet : createur-objet.js, chargé au premier clic ----
+        function ouvrirCreateur(o) {
+            window.charger('createur').then(() => window.CreateurObjet.ouvrir(o))
+                .catch(err => { if (window.showAppToast) window.showAppToast('⚠️ ' + err.message, 'erreur'); });
         }
-
-        if(document.getElementById('btn-save-item')) document.getElementById('btn-save-item').addEventListener('click', () => {
-            const v = (k) => { const el = itemEl(k); return el ? el.value.trim() : ''; };
-            const numOrNull = (k) => { const s = v(k); return s === '' ? null : (parseInt(s, 10) || 0); };
-            const name = v('name');
-            if(!name) { itemEl('name')?.focus(); return; }
-            const item = {
-                name, qty: parseInt(v('qty'), 10) || 1, weight: v('weight') || '-',
-                category: v('category') || 'Général',
-                value: v('value'), rarity: v('rarity'),
-                charges: numOrNull('charges'), chargesMax: numOrNull('charges-max'),
-                recharge: v('recharge') || 'none', rechargeDice: v('recharge-dice'),
-                desc: (itemEl('desc') || {}).value || '', notes: v('notes'),
-                attunement: !!(itemEl('attunement') || {}).checked,
-                attuned: !!(itemEl('attuned') || {}).checked,
-                equipped: !!(itemEl('equipped') || {}).checked,
-                pinned: !!(itemEl('pinned') || {}).checked
-            };
-            if(item.chargesMax == null && item.charges != null) item.chargesMax = item.charges;
-            if(item.chargesMax != null && item.charges == null) item.charges = item.chargesMax;
-            if(editingItemIndex >= 0) inventory[editingItemIndex] = item; else inventory.push(item);
-            editingItemIndex = -1;
-            setStore('dnd-inventory', inventory); updateCategorySelects(); renderInventory();
-            itemModal.classList.add('hidden');
-        });
+        document.getElementById('btn-creer-objet')?.addEventListener('click', () => ouvrirCreateur({ nom: (document.getElementById('inv-name')?.value || '').trim() }));
 
         // Recherche & tri du sac à dos
         const invSearchEl = document.getElementById('inv-search');
@@ -9046,7 +9058,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 o.charges = Math.min(max, cur + gain);
                 detail.push({ nom: o.name || 'Objet', avant: cur, apres: o.charges, max, jet });
             };
-            attacks.forEach(apply); inventory.forEach(apply);
+            [...attacks, ...inventory].forEach(o => { apply(o); weaponPowers(o).forEach(apply); });
             if(detail.length) { setStore('dnd-attacks', attacks); setStore('dnd-inventory', inventory); renderAttacks(); renderInventory(); }
             return detail;
         }

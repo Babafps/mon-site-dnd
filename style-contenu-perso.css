@@ -97,3 +97,12 @@
     .hb-top .hb-tools { margin-left: 0; }
     .hb-scroll { max-height: 60vh; }
 }
+
+/* Coller un texte */
+.hb-coller { display: block; width: 100%; min-height: 44px; margin-bottom: 10px; }
+.hb-coller[hidden] { display: none; }
+.hb-colle-bilan { margin: 0 0 14px; padding: 8px 12px; border-left: 3px solid var(--accent-color); background: rgba(196,155,53,0.12); font-size: 0.88rem; line-height: 1.5; }
+.hb-a-voir { border-color: var(--accent-color) !important; box-shadow: 0 0 0 2px rgba(196,155,53,0.45); }
+@media (max-width: 480px) { .hb-abil { grid-template-columns: 1fr; } }
+.hb-compo { display: grid; gap: 8px; border-radius: 10px; }
+.hb-compo [hidden] { display: none; }

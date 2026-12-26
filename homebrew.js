@@ -1,10 +1,8 @@
 // =====================================================
 // homebrew.js — Éditeur de contenu personnel.
 //
-// Le SRD ne publie qu'une sous-classe par classe, un historique et un don :
-// le reste appartient au Manuel des Joueurs et n'est pas redistribuable. La
-// réponse n'est pas d'aller le chercher ailleurs, c'est de laisser chacun
-// saisir ce qu'il possède. Ce contenu vit dans le navigateur et le compte du
+// Le site ne livre ni classes, ni races, ni historiques, ni dons, ni sorts :
+// chacun apporte ici ce qu'il possède, à la main ou en important un fichier. Ce contenu vit dans le navigateur et le compte du
 // joueur — jamais dans data/.
 //
 // Tout ce qui est créable ici prend EXACTEMENT la forme des données du SRD.
@@ -25,7 +23,6 @@
     let currentType = 'classes';
     let editing = null;          // { type, entry, isNew }
     let lastScreen = 'rules-screen';
-    let srdClasses = null;       // classes.json, pour les parents et les emplacements de sort
 
     const ABILITIES = [['str', 'Force'], ['dex', 'Dextérité'], ['con', 'Constitution'],
                        ['int', 'Intelligence'], ['wis', 'Sagesse'], ['cha', 'Charisme']];
@@ -39,8 +36,25 @@
         ['half', 'Demi-lanceur (paladin, rôdeur)'], ['third', 'Tiers-lanceur'],
         ['pact', 'Magie de pacte (occultiste)']
     ];
-    // Classe du SRD dont on recopie la table d'emplacements pour chaque type.
-    const SLOT_MODEL = { full: 'wizard', half: 'paladin', pact: 'warlock' };
+    // Emplacements de sorts d'un lanceur complet : une ligne par niveau, un chiffre
+    // par rang de sort. Les autres types de lanceurs s'en déduisent.
+    const EMPLACEMENTS = ['2', '3', '42', '43', '432', '433', '4331', '4332', '43331', '43332',
+        '433321', '433321', '4333211', '4333211', '43332111', '43332111', '433321111', '433331111', '433332111', '433332211'];
+    function tableEmplacements(caster) {
+        if (!['full', 'half', 'pact'].includes(caster)) return null;
+        const demi = (lv) => Math.floor((lv + 1) / 2);
+        return Array.from({ length: 20 }, (_, i) => {
+            const lv = i + 1;
+            if (caster === 'pact') {
+                return { level: lv, class_specific: {
+                    spell_slots_count: lv < 2 ? 1 : lv < 11 ? 2 : lv < 17 ? 3 : 4, slot_level: Math.min(5, demi(lv)) } };
+            }
+            // Un demi-lanceur n'a pas de sorts au niveau 1 en 2014 ; il en a en 2024.
+            const sans = caster === 'half' && lv === 1 && window.SRD.getEdition() === '2014';
+            const ligne = sans ? '' : EMPLACEMENTS[(caster === 'half' ? demi(lv) : lv) - 1];
+            return { level: lv, spell_slots: Object.fromEntries([...ligne].map((n, r) => [r + 1, Number(n)])) };
+        });
+    }
 
     // =====================================================
     // Schémas de formulaire — un par type, dans l'ordre d'affichage.
@@ -52,7 +66,7 @@
             { k: 'school', t: 'select', label: 'École', opts: SCHOOLS.map(s => [s, s]), free: true },
             { k: 'casting_time', t: 'text', label: 'Temps d’incantation', ph: '1 action' },
             { k: 'range', t: 'text', label: 'Portée', ph: '18 mètres' },
-            { k: 'components', t: 'text', label: 'Composantes', ph: 'V, S, M (une pincée de soufre)' },
+            { k: 'components', t: 'compo', label: 'Composantes', ph: 'une pincée de soufre' },
             { k: 'duration', t: 'text', label: 'Durée', ph: 'Instantanée' },
             { k: 'ritual', t: 'check', label: 'Rituel' },
             { k: 'concentration', t: 'check', label: 'Concentration' },
@@ -69,20 +83,26 @@
             { k: 'hp', t: 'text', label: 'Points de vie', ph: '7' },
             { k: 'hp_roll', t: 'text', label: 'Dés de vie', ph: '2d6' },
             { k: 'speed', t: 'text', label: 'Vitesse', ph: '9 m' },
+            { k: 'initiative', t: 'text', label: 'Initiative (5.5e)', ph: '+2 (12)' },
             { k: 'abilities', t: 'abil', label: 'Caractéristiques' },
             { k: 'saves', t: 'text', label: 'Jets de sauvegarde' },
             { k: 'skills', t: 'text', label: 'Compétences', ph: 'Discrétion +6' },
+            { k: 'vulnerabilities', t: 'text', label: 'Vulnérabilités' },
             { k: 'resistances', t: 'text', label: 'Résistances' },
             { k: 'immunities', t: 'text', label: 'Immunités' },
             { k: 'condition_immunities', t: 'text', label: 'Immunités (états)' },
+            { k: 'gear', t: 'text', label: 'Équipement (5.5e)' },
             { k: 'senses', t: 'text', label: 'Sens', ph: 'vision dans le noir 18 m, Perception passive 9' },
             { k: 'languages', t: 'text', label: 'Langues' },
             { k: 'cr_display', t: 'text', label: 'Facteur de puissance', ph: '1/4' },
             { k: 'xp', t: 'num', label: 'Points d’expérience' },
             { k: 'traits', t: 'named', label: 'Traits' },
             { k: 'actions', t: 'named', label: 'Actions' },
+            { k: 'bonus_actions', t: 'named', label: 'Actions bonus' },
             { k: 'reactions', t: 'named', label: 'Réactions' },
-            { k: 'legendary_actions', t: 'named', label: 'Actions légendaires' }
+            { k: 'legendary_intro', t: 'line', label: 'Actions légendaires : la règle' },
+            { k: 'legendary_actions', t: 'named', label: 'Actions légendaires' },
+            { k: 'desc', t: 'paras', label: 'Description' }
         ],
         'magic-items': [
             { k: 'type', t: 'text', label: 'Type', ph: 'Arme (épée longue)' },
@@ -92,13 +112,32 @@
             { k: 'desc', t: 'paras', label: 'Description', rows: 6 }
         ],
         equipment: [
-            { k: 'type', t: 'text', label: 'Catégorie', ph: 'Arme de guerre de corps à corps' },
+            { k: 'category', t: 'select', label: 'Genre', def: 'adventuring-gear',
+              opts: [['adventuring-gear', 'Objet'], ['weapon', 'Arme'], ['armor', 'Armure ou bouclier'],
+                     ['tools', 'Outil'], ['mounts-and-vehicles', 'Monture ou véhicule']] },
+            // `si` : le champ ne s'affiche que pour ce genre.
+            { k: 'armor_category', si: 'armor', t: 'select', label: 'Type d’armure', def: 'Light',
+              opts: [['Light', 'Légère (CA + Dex)'], ['Medium', 'Intermédiaire (CA + Dex, max 2)'],
+                     ['Heavy', 'Lourde (CA fixe)'], ['Shield', 'Bouclier (bonus de CA)']] },
+            { k: 'ac_base', si: 'armor', t: 'num', label: 'CA de base (ou bonus du bouclier)', ph: '14' },
+            { k: 'str_minimum', si: 'armor', t: 'num', label: 'Force minimale', ph: 'aucune' },
+            { k: 'stealth_disadvantage', si: 'armor', t: 'check', label: 'Désavantage en Discrétion' },
+            { k: 'weapon_category', si: 'weapon', t: 'select', label: 'Maîtrise', def: 'Simple',
+              opts: [['Simple', 'Arme courante'], ['Martial', 'Arme de guerre']] },
+            { k: 'weapon_range', si: 'weapon', t: 'select', label: 'Usage', def: 'Melee',
+              opts: [['Melee', 'Corps à corps'], ['Ranged', 'À distance']] },
             { k: 'cost', t: 'text', label: 'Prix', ph: '15 po' },
             { k: 'weight_kg', t: 'num', label: 'Poids (kg)', step: '0.1' },
-            { k: 'damage_dice', t: 'text', label: 'Dégâts', ph: '1d8' },
-            { k: 'damage_type', t: 'text', label: 'Type de dégâts', ph: 'tranchants' },
-            { k: 'versatile_damage', t: 'text', label: 'Polyvalente', ph: '1d10' },
-            { k: 'properties', t: 'tags', label: 'Propriétés', ph: 'légère, finesse' },
+            { k: 'damage_dice', si: 'weapon', t: 'text', label: 'Dégâts', ph: '1d8' },
+            { k: 'damage_type', si: 'weapon', t: 'text', label: 'Type de dégâts', ph: 'tranchants' },
+            { k: 'versatile_damage', si: 'weapon', t: 'text', label: 'Polyvalente', ph: '1d10' },
+            { k: 'properties', si: 'weapon', t: 'tags', label: 'Propriétés', ph: 'légère, finesse, lancer' },
+            { k: 'range_normal', si: 'weapon', t: 'num', label: 'Portée normale (m)', step: '0.5', ph: '6' },
+            { k: 'range_long', si: 'weapon', t: 'num', label: 'Portée longue (m)', step: '0.5', ph: '18' },
+            { k: 'mastery', si: 'weapon', t: 'select', label: 'Botte (5.5e)', def: '',
+              opts: [['', '—'], ['coup_double', 'Coup double'], ['ecorchure', 'Écorchure'], ['enchainement', 'Enchaînement'],
+                     ['ouverture', 'Ouverture'], ['poussee', 'Poussée'], ['ralentissement', 'Ralentissement'],
+                     ['renversement', 'Renversement'], ['sape', 'Sape']] },
             { k: 'desc', t: 'paras', label: 'Description' }
         ],
         conditions: [
@@ -177,8 +216,9 @@
                     <div class="rules-list hb-list">
                         <div class="hb-newrow">
                             <button id="hb-new" class="hb-btn hb-primary" type="button">➕ Créer</button>
-                            <button id="hb-dup" class="hb-btn" type="button" title="Partir d’une entrée officielle">📋 Copier du SRD</button>
+                            <button id="hb-dup" class="hb-btn" type="button" title="Partir d’une entrée existante">📋 Copier une entrée</button>
                         </div>
+                        <button id="hb-coller" class="hb-btn hb-coller" type="button">Coller le texte d’un sort</button>
                         <div id="hb-entries"></div>
                     </div>
                     <article id="hb-editor" class="rules-detail hb-editor"></article>
@@ -199,6 +239,9 @@
         $('hb-back').addEventListener('click', () => window.navTo(lastScreen));
         $('hb-new').addEventListener('click', () => startNew());
         $('hb-dup').addEventListener('click', () => openDuplicate());
+        $('hb-coller').addEventListener('click', () => ouvrirCollage());
+        // Tout ce qu'on colle dans un formulaire est nettoyé au passage.
+        $('hb-editor').addEventListener('paste', collerPropre);
         $('hb-export').addEventListener('click', doExport);
         $('hb-import').addEventListener('click', () => $('hb-file').click());
         $('hb-file').addEventListener('change', doImport);
@@ -209,6 +252,8 @@
         currentType = type;
         editing = null;
         document.querySelectorAll('.hb-type').forEach(b => b.classList.toggle('is-on', b.dataset.type === type));
+        $('hb-coller').hidden = !LECTURES[type];
+        if (LECTURES[type]) $('hb-coller').textContent = LECTURES[type].titre;
         renderList();
         const t = HB().TYPES.find(x => x.id === type) || {};
         $('hb-editor').innerHTML = `<div class="rules-empty">`
@@ -262,6 +307,8 @@
         // remise à plat, rouvrir une classe pour la modifier reviendrait à vider
         // ses maîtrises et son équipement à l'enregistrement suivant.
         if (type === 'classes') flattenClass(editing.entry);
+        if (type === 'equipment') aplatirEquipement(editing.entry);
+        if (type === 'backgrounds') aplatirHistorique(editing.entry);
         entry = editing.entry;
         const t = HB().TYPES.find(x => x.id === type) || {};
         const box = $('hb-editor');
@@ -272,7 +319,7 @@
                     <label class="hb-lbl">Nom</label>
                     <input class="hb-in" data-k="name" value="${esc(entry.name || '')}" placeholder="Nom de l'entrée">
                 </div>
-                ${SCHEMAS[type].map(f => field(f, editing.entry)).join('')}
+                ${SCHEMAS[type].map(f => f.si ? `<div data-si="${f.si}">${field(f, editing.entry)}</div>` : field(f, editing.entry)).join('')}
                 <div class="hb-actions">
                     <button type="button" class="hb-btn hb-primary" data-hb="save">💾 Enregistrer</button>
                     <button type="button" class="hb-btn" data-hb="cancel">Annuler</button>
@@ -281,8 +328,31 @@
             </div>`;
         box.scrollTop = 0;
         wireForm(box, type);
+        allongerTout();
         renderList();
     }
+
+    // « V, S, M (une pincée de soufre) » : trois cases à cocher et le matériel.
+    const COMPOS = [['V', 'Verbale', 'il faut parler'], ['S', 'Somatique', 'il faut une main libre'], ['M', 'Matérielle', 'il faut un objet']];
+    function lireCompo(texte) {
+        const m = String(texte || '').trim().match(/^((?:[VSM]\b[\s,.;]*)*)\(?([\s\S]*?)\)?$/);
+        return { lettres: m[1].match(/[VSM]/g) || [], materiel: m[2].trim() };
+    }
+    function ecrireCompo(bloc) {
+        const materiel = bloc.querySelector('[data-materiel]').value.trim();
+        const lettres = [...bloc.querySelectorAll('[data-lettre]:checked')].map(c => c.dataset.lettre);
+        return lettres.join(', ') + (materiel && lettres.includes('M') ? ` (${materiel})` : '');
+    }
+
+    /** Une zone de texte aussi haute que son texte (jamais plus petite qu'au départ). */
+    function allonger(el) {
+        if (!el.offsetParent) return;                          // cachée : rien à mesurer
+        const box = $('hb-editor'), haut = box.scrollTop;
+        el.style.height = 'auto';
+        if (el.scrollHeight > el.clientHeight) el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
+        box.scrollTop = haut;                                  // la page ne saute pas pendant qu'on écrit
+    }
+    const allongerTout = () => $('hb-editor')?.querySelectorAll('.hb-ta:not(#hb-colle)').forEach(allonger);
 
     function field(f, e) {
         const v = e[f.k];
@@ -292,6 +362,12 @@
         switch (f.t) {
             case 'text':
                 inner = `<input class="hb-in" data-k="${f.k}" value="${esc(v || '')}"${ph}>`; break;
+            case 'compo': {
+                const { lettres, materiel } = lireCompo(v);
+                inner = `<div class="hb-compo" data-compo="${f.k}"><div class="hb-chips">` + COMPOS.map(([l, nom, aide]) =>
+                    `<label class="hb-chip" title="${nom} : ${aide}"><input type="checkbox" data-lettre="${l}"${lettres.includes(l) || (l === 'M' && materiel) ? ' checked' : ''}> ${nom} (${l})</label>`).join('')
+                    + `</div><input class="hb-in" data-materiel aria-label="Matériel nécessaire" value="${esc(materiel)}"${ph}></div>`; break;
+            }
             case 'num':
                 inner = `<input class="hb-in hb-num" type="number" data-k="${f.k}" value="${v == null ? '' : esc(v)}"`
                       + `${f.step ? ` step="${f.step}"` : ''}${f.min != null ? ` min="${f.min}"` : ''}`
@@ -391,7 +467,24 @@
             }
         }));
         box.querySelectorAll('.hb-named').forEach(wireNamedDeletes);
+        // Le matériel ne se demande que si la case M est cochée.
+        box.querySelectorAll('[data-compo]').forEach(b => {
+            const m = b.querySelector('[data-lettre="M"]'), champ = b.querySelector('[data-materiel]');
+            const voir = () => { champ.hidden = !m.checked; };
+            m.addEventListener('change', () => { voir(); if (m.checked) champ.focus(); });
+            voir();
+        });
+        box.querySelectorAll('.hb-form').forEach(form => {
+            form.addEventListener('input', (e) => { if (e.target.matches('.hb-ta')) allonger(e.target); });
+            form.addEventListener('change', (e) => { if (e.target.matches('[data-k="category"]')) allongerTout(); });
+        });
         fillParents(box, type);
+        if (type === 'equipment') {
+            const genre = box.querySelector('[data-k="category"]');
+            const montrer = () => box.querySelectorAll('[data-si]').forEach(el => { el.hidden = el.dataset.si !== genre.value; });
+            genre.addEventListener('change', montrer);
+            montrer();
+        }
         if (type === 'classes') {
             refreshLevels(box, type);
             box.addEventListener('input', (e) => {
@@ -432,12 +525,7 @@
 
     // ---------- Table de progression ----------
     async function slotsFor(caster) {
-        if (!SLOT_MODEL[caster]) return null;
-        if (!srdClasses) {
-            try { srdClasses = await window.SRD.category('classes'); } catch (e) { return null; }
-        }
-        const model = srdClasses.find(c => c.id === SLOT_MODEL[caster]);
-        return model ? model.levels : null;
+        return tableEmplacements(caster);
     }
 
     async function refreshLevels(box, type) {
@@ -511,8 +599,9 @@
     // Enregistrement
     // =====================================================
     function saveForm(box, type) {
-        const out = {};
-        if (editing && editing.entry.id) out.id = editing.entry.id;
+        // On part de l'entrée d'origine : ce que le formulaire ne montre pas (sous-classes
+        // d'une classe importée, don d'un historique…) ne doit pas se perdre.
+        const out = editing ? JSON.parse(JSON.stringify(editing.entry)) : {};
 
         box.querySelectorAll('[data-k]').forEach(el => {
             const k = el.dataset.k;
@@ -525,6 +614,7 @@
             if (el.type === 'number') { out[k] = v === '' ? null : Number(v); return; }
             out[k] = v.trim();
         });
+        box.querySelectorAll('[data-compo]').forEach(b => { out[b.dataset.compo] = ecrireCompo(b); });
         box.querySelectorAll('[data-abil]').forEach(el => {
             const k = el.dataset.abil;
             out[k] = out[k] || {};
@@ -549,9 +639,13 @@
         // Mises en forme propres à certains types : on range les champs comme
         // le fait le SRD, pour que renderEntry n'ait pas de cas particulier.
         if (type === 'equipment') {
-            if (out.damage_dice) out.damage = { dice: out.damage_dice, type: out.damage_type || '' };
-            else delete out.damage;
-            delete out.damage_dice; delete out.damage_type;
+            rangerEquipement(out);
+        }
+        if (type === 'monsters') {
+            // Le FP sert aussi à trier et à filtrer (Forme sauvage) : il faut un nombre.
+            const [a, b] = String(out.cr_display || '0').replace(',', '.').split('/');
+            out.cr = (parseFloat(a) || 0) / (parseFloat(b) || 1);
+            delete out.cr_text;
         }
         if (type === 'subclasses' || type === 'subraces') {
             if (!out.parent) { msg('Choisis d’abord le parent.', true); return; }
@@ -569,7 +663,7 @@
             out.equipment = { intro: 'Vous débutez avec l’équipement suivant :',
                               items: out.equipment_items || [] };
             out.spellcasting = { type: out.caster || 'none', ability: out.cast_ability || '' };
-            ['armor', 'weapons', 'tools', 'skill_choose', 'equipment_items', 'cast_ability', 'saves']
+            ['armor', 'weapons', 'tools', 'skill_choose', 'skill_from', 'equipment_items', 'cast_ability', 'saves']
                 .forEach(k => delete out[k]);
             out.level_columns = parseCols(box);
             out.levels = collectLevels(box, out);
@@ -596,7 +690,7 @@
         const cols = out.level_columns || [];
         const feats = out.features || [];
         const caster = (out.spellcasting || {}).type;
-        const model = srdClasses ? (srdClasses.find(c => c.id === SLOT_MODEL[caster]) || {}).levels : null;
+        const model = tableEmplacements(caster);
         const levels = [];
         for (let lv = 1; lv <= 20; lv++) {
             const m = model ? model.find(x => x.level === lv) : null;
@@ -639,14 +733,87 @@
     }
 
     // =====================================================
+    // Coller un texte : nettoyé, puis rangé dans les cases (coller-texte.js)
+    // =====================================================
+    function collerPropre(ev) {
+        const el = ev.target;
+        if (!ev.clipboardData || !el.matches || !el.matches('textarea, input:not([type]), input[type="text"]')) return;
+        let t = window.CollerTexte.duPressePapiers(ev.clipboardData);
+        if (!t) return;                                        // rien de lisible : le navigateur fait comme d'habitude
+        if (el.tagName === 'INPUT') t = t.replace(/\s*\n\s*/g, ' ');
+        // Une ligne vide sépare les paragraphes dans la description d'une entrée.
+        else if (el.dataset.split === 'para' || el.dataset.nk === 'text') t = t.replace(/\n+/g, '\n\n');
+        ev.preventDefault();
+        // Cette commande garde l'annulation (Ctrl+Z), contrairement à une écriture directe.
+        if (!document.execCommand('insertText', false, t)) {
+            el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end');
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+
+    // Les types que le site sait lire. `repere` : sans aucune de ces cases, ce n'est pas le bon texte.
+    const LECTURES = {
+        spells: { titre: 'Coller le texte d’un sort', lire: 'lireSort', repere: ['level', 'casting_time', 'duration'],
+            aide: 'Copie un sort depuis une page ou un PDF, de son nom jusqu’à la fin de sa description, puis colle-le ici.',
+            refus: 'Je ne reconnais pas un sort. Vérifie que tu as copié aussi le niveau, la portée et la durée.' },
+        monsters: { titre: 'Coller le texte d’un monstre', lire: 'lireMonstre', repere: ['ac', 'hp', 'abilities'],
+            aide: 'Copie un monstre depuis une page ou un PDF, de son nom jusqu’à sa dernière action, puis colle-le ici.',
+            refus: 'Je ne reconnais pas un monstre. Vérifie que tu as copié aussi la classe d’armure et les points de vie.' }
+    };
+
+    function ouvrirCollage() {
+        const type = currentType, L = LECTURES[type];
+        // Sur téléphone, la liste est au-dessus : on descend jusqu'à la zone.
+        const montrer = () => { if (window.innerWidth < 860) $('hb-editor').scrollIntoView({ block: 'start' }); };
+        editing = null;
+        renderList();
+        const box = $('hb-editor');
+        box.innerHTML = `<div class="hb-form">
+            <h2>${L.titre}</h2>
+            <p class="hb-note">${L.aide}
+            Les liens, les petits numéros et les tirets inutiles s’enlèvent tout seuls.</p>
+            <textarea class="hb-in hb-ta" id="hb-colle" rows="14" aria-label="Texte à coller"></textarea>
+            <div class="hb-actions">
+                <button type="button" class="hb-btn hb-primary" id="hb-colle-ok">Remplir les cases</button>
+                <button type="button" class="hb-btn" id="hb-colle-non">Annuler</button>
+                <span class="hb-msg" id="hb-msg" aria-live="polite"></span>
+            </div>
+        </div>`;
+        box.scrollTop = 0;
+        $('hb-colle-non').addEventListener('click', () => openType(type));
+        $('hb-colle-ok').addEventListener('click', () => {
+            const texte = $('hb-colle').value;
+            if (!texte.trim()) { msg('Colle d’abord un texte.', true); return; }
+            const { entree, manque } = window.CollerTexte[L.lire](texte);
+            if (L.repere.every(k => manque.some(m => m.k === k))) {
+                msg(L.refus, true);
+                return;
+            }
+            openEditor(type, entree, true);
+            montrer();
+            const form = box.querySelector('.hb-form');
+            form.querySelector('h2').insertAdjacentHTML('afterend', `<p class="hb-colle-bilan">${manque.length
+                ? `Cases remplies. Je n’ai pas trouvé ${esc(manque.map(m => m.nom).join(', '))} : regarde les cases entourées.`
+                : 'Toutes les cases sont remplies.'} Relis avant d’enregistrer.</p>`);
+            manque.forEach(({ k }) => {
+                const c = form.querySelector(`[data-k="${k}"], [data-compo="${k}"], [data-abil="${k}"], [data-named="${k}"] .hb-add`); if (!c) return;
+                c.classList.add('hb-a-voir');
+                ['input', 'change', 'click'].forEach(ev => c.addEventListener(ev, () => c.classList.remove('hb-a-voir'), { once: true }));
+            });
+        });
+        $('hb-colle').focus({ preventScroll: true });
+        montrer();
+    }
+
+    // =====================================================
     // Copier une entrée du SRD comme point de départ
     // =====================================================
     function openDuplicate() {
         const t = HB().TYPES.find(x => x.id === currentType) || {};
         const box = $('hb-editor');
         box.innerHTML = `<div class="hb-form">
-            <h2>📋 Copier une entrée officielle</h2>
-            <p class="hb-note">Pratique pour partir du Guerrier officiel et en faire une variante.
+            <h2>📋 Copier une entrée existante</h2>
+            <p class="hb-note">Pratique pour partir d’une entrée déjà là et en faire une variante.
             La copie devient un contenu personnel : l'originale n'est pas touchée.</p>
             <div class="hb-field">
                 <label class="hb-lbl">Chercher dans « ${esc(t.label)} »</label>
@@ -702,6 +869,54 @@
             copy.parent_name = src.parent_name || '';
         }
         openEditor(currentType, copy, true);
+    }
+
+    // ---------- Équipement : du formulaire (à plat, en français) aux données ----------
+    // La fiche reconnaît une arme ou une armure à des mots-clés anglais communs aux
+    // deux éditions ; on écrit en français, la traduction se fait ici.
+    const enFrancais = (table, v) => (window.SRDAuto && window.SRDAuto[table][v]) || v;
+    function enCle(table, texte) {
+        const net = (s) => window.SRD.fold(String(s)).replace(/^(a|de|d)\s+|^d['’]/, '').replace(/s$/, '').trim();
+        const hit = Object.entries((window.SRDAuto || {})[table] || {}).find(([k, fr]) => k === texte || net(fr) === net(texte));
+        return hit ? hit[0] : texte;
+    }
+    function aplatirEquipement(e) {
+        if (!e.category) e.category = e.damage ? 'weapon' : e.armor_class ? 'armor' : 'adventuring-gear';
+        if (e.damage) { e.damage_dice = e.damage.dice; e.damage_type = enFrancais('DMG_FR', e.damage.type); }
+        e.properties = (e.properties || []).map(p => enFrancais('PROP_FR', p));
+        const portee = e.throw_range_m || e.range_m || {};
+        e.range_normal = portee.normal; e.range_long = portee.long;
+        e.ac_base = (e.armor_class || {}).base;
+    }
+    function rangerEquipement(o) {
+        const arme = o.category === 'weapon', armure = o.category === 'armor';
+        const { damage_dice, damage_type, range_normal, range_long, ac_base } = o;
+        const props = (o.properties || []).map(p => enCle('PROP_FR', p));
+        // Ce qui dépend du genre est refait de zéro, textes déjà rédigés compris.
+        ['damage', 'range_m', 'throw_range_m', 'armor_class', 'armor_class_text', 'properties_text', 'mastery_name',
+            'damage_dice', 'damage_type', 'range_normal', 'range_long', 'ac_base'].forEach(k => delete o[k]);
+        if (arme) {
+            o.properties = props;
+            if (damage_dice) o.damage = { dice: damage_dice, type: enCle('DMG_FR', damage_type || '') };
+            const portee = range_normal ? Object.assign({ normal: range_normal }, range_long ? { long: range_long } : {}) : null;
+            // Une arme de corps à corps « lancer » garde son allonge ; sa portée est celle du jet.
+            if (portee && props.includes('thrown') && o.weapon_range === 'Melee') { o.range_m = { normal: 1.5 }; o.throw_range_m = portee; }
+            else if (portee) o.range_m = portee;
+            const botte = SCHEMAS.equipment.find(f => f.k === 'mastery').opts.find(x => x[0] && x[0] === o.mastery);
+            if (botte) o.mastery_name = botte[1]; else delete o.mastery;
+        } else ['weapon_category', 'weapon_range', 'versatile_damage', 'properties', 'mastery'].forEach(k => delete o[k]);
+        if (armure) {
+            const bouclier = o.armor_category === 'Shield';
+            o.armor_class = { base: ac_base != null ? ac_base : (bouclier ? 2 : 10), dex_bonus: /Light|Medium/.test(o.armor_category) };
+            if (o.armor_category === 'Medium') o.armor_class.max_bonus = 2;
+        } else ['armor_category', 'str_minimum', 'stealth_disadvantage'].forEach(k => delete o[k]);
+    }
+
+    function aplatirHistorique(e) {
+        const p = e.proficiencies || {};
+        if (!e.skills) e.skills = p.skills || [];
+        if (!e.tools) e.tools = p.tools || '';
+        if (!e.languages) e.languages = p.languages || '';
     }
 
     /** Remet les champs imbriqués du SRD à plat, comme les attend le formulaire. */

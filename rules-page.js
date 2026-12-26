@@ -354,7 +354,7 @@
             renderFoot();
             $('rules-search').value = '';
             $('rules-detail').innerHTML = '<div class="rules-empty">Choisis une catégorie, puis une entrée.</div>';
-            openCategory('spells');
+            openCategory('rules');
         });
     }
 
@@ -492,6 +492,11 @@
         });
         const label = (window.SRD.CATEGORIES.find(c => c.id === cat) || {}).label || '';
         const total = currentList.length;
+        // Classes, races, sorts… : le site n'en livre pas, ce sont les joueurs qui les apportent.
+        if (!total) {
+            showListMessage(`Rien ici pour l’instant. Le site ne fournit que les règles : importe ou crée ce qu’il te faut dans « Mon contenu ».`);
+            return;
+        }
         const heading = items.length === total
             ? `${label} — ${total} entrées`
             : `${label} — ${items.length} sur ${total}`;
@@ -625,7 +630,7 @@
         }
         window.navTo('rules-screen');
         if (cat) { openCategory(cat).then(() => { if (id) openEntry(cat, id, '', ''); }); }
-        else if (!currentCat) openCategory('spells');
+        else if (!currentCat) openCategory('rules');
         setTimeout(() => $('rules-search')?.focus(), 60);
     }
 

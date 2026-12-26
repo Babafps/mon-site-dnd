@@ -12,10 +12,10 @@
 // la page propose un bandeau « Nouvelle version — recharger » (index.html).
 // C'est le clic du joueur qui envoie `PRENDRE_LA_MAIN`.
 //
-// `srd-data-v1` appartient à srd-data.js (les règles hors connexion) : on n'y
+// `srd-data-v3` appartient à srd-data.js (les règles hors connexion) : on n'y
 // touche jamais, ni pour écrire ni pour purger.
 // =====================================================
-const VERSION = 'v14';
+const VERSION = 'v21';
 const CACHE = 'dnd-companion-' + VERSION;
 const DELAI_RESEAU = 2500;
 
@@ -26,7 +26,7 @@ const DELAI_RESEAU = 2500;
 // première visite, puisque chaque réponse reçue y est recopiée.
 const ESSENTIEL = [
     './', './index.html',
-    './style.css', './themes.css', './style-modele.css', './style-vitrine.css',
+    './style.css', './themes.css', './style-modele.css', './style-vitrine.css', './style-connexion.css',
     './toasts.js', './charger.js', './dialogues.js', './auth.js', './effets.js',
     './srd-data.js', './edition.js', './srd-autocomplete.js', './calcul.js', './script.js', './jets.js',
     './armor.js', './etats.js', './exploits.js', './menu.js', './cosmetics.js', 
@@ -36,9 +36,9 @@ const ESSENTIEL = [
     // À la demande (LOT 10)
     './secrets.js', './secrets-monde.js', './exploits-suivi.js', './secrets-plus.js', './secrets-absurdes.js',
     './hero-card.js', './hero-card-styles.js',
-    './fiche-layout.js', './print-sheet.js', './sheet-io.js', './homebrew.js', './rules-page.js',
+    './fiche-layout.js', './print-sheet.js', './sheet-io.js', './homebrew.js', './coller-texte.js', './createur-objet.js', './rules-page.js',
     './help.js', './pj-tutorial.js', './legal.js',
-    './style-carte-heros.css', './style-regles.css', './style-contenu-perso.css', './style-export-import.css',
+    './style-carte-heros.css', './style-regles.css', './style-contenu-perso.css', './style-createur.css', './style-export-import.css',
     './style-legal.css', './style-aide.css', './style-assistant.css', './style-multiclasse.css', './style-jets.css',
     './style-effets-actifs.css', './style-formes.css', './style-stats-des.css', 
     './style-imprimer.css',

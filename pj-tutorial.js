@@ -565,14 +565,13 @@
             subs = l >= at
                 ? `<h3 class="pjw-h">Sous-classe <small>dès le niveau ${at}</small></h3>
                    <div class="pjw-grid pjw-grid-sm">${c.subclasses.map(s => optCard('sub', Object.assign({}, s, { id: s.id }),
-                        (s.features || []).length ? `${s.features.length} aptitude${s.features.length > 1 ? 's' : ''}` : 'Sous-classe', s.id === wiz.ids.sub)).join('')}</div>
-                   <p class="pjw-note">Le SRD ne publie qu’une sous-classe par classe ; les tiennes (« Mon contenu ») apparaissent aussi.</p>`
+                        (s.features || []).length ? `${s.features.length} aptitude${s.features.length > 1 ? 's' : ''}` : 'Sous-classe', s.id === wiz.ids.sub)).join('')}</div>`
                 : `<p class="pjw-note">🔒 ${esc(c.name)} choisit sa sous-classe au niveau ${at}. Tu es niveau ${l} : elle viendra avec la montée de niveau.</p>`;
         }
         return `<div class="pjw-split">
             <section class="pjw-pane">
                 <p class="pjw-lead">Quelle voie suis-tu ?</p>
-                <div class="pjw-grid">${cards || '<p class="pjw-note">Les règles ne sont pas disponibles hors connexion : écris ta classe directement sur la fiche.</p>'}</div>
+                <div class="pjw-grid">${cards || '<p class="pjw-note">Aucune classe pour l’instant. Importe ton fichier ou crée-les dans « Mon contenu », ou continue : tu pourras écrire ta classe directement sur la fiche.</p>'}</div>
                 ${subs}
             </section>
             <aside class="pjw-preview" aria-live="polite">${wiz.compare.length >= 2 ? compareHtml() : previewHtml()}</aside>
@@ -597,12 +596,12 @@
             <section class="pjw-pane">
                 <h3 class="pjw-h">${raceWord()}</h3>
                 <div class="pjw-grid pjw-grid-sm">${list('races').map(x => optCard('race', x, raceSubtitle(x), x.id === wiz.ids.race)).join('')
-                    || '<p class="pjw-note">Aucune donnée : écris-la sur la fiche.</p>'}</div>
+                    || '<p class="pjw-note">Rien pour l’instant : importe ton fichier dans « Mon contenu », ou écris-la sur la fiche.</p>'}</div>
                 ${r && (r.subraces || []).length ? `<h3 class="pjw-h">Sous-race</h3>
                     <div class="pjw-grid pjw-grid-sm">${r.subraces.map(x => optCard('subrace', x, raceSubtitle(x), x.id === wiz.ids.subrace)).join('')}</div>` : ''}
                 <h3 class="pjw-h">Historique</h3>
-                <div class="pjw-grid pjw-grid-sm">${list('backgrounds').map(x => optCard('bg', x, bgSub(x), x.id === wiz.ids.bg)).join('')}</div>
-                <p class="pjw-note">Le SRD ne publie qu’une partie des ${is2024() ? 'espèces' : 'races'} et des historiques ; ceux de « Mon contenu » apparaissent ici aussi.</p>
+                <div class="pjw-grid pjw-grid-sm">${list('backgrounds').map(x => optCard('bg', x, bgSub(x), x.id === wiz.ids.bg)).join('')
+                    || '<p class="pjw-note">Aucun historique pour l’instant.</p>'}</div>
                 <label class="pjw-lbl" for="pjw-align">Alignement</label>
                 <select id="pjw-align" class="pjw-in" data-field="alignment">
                     <option value="">— Non précisé —</option>
