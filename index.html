@@ -31,7 +31,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Bones &amp; Blades">
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Lora:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style-vitrine.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Lora:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <!-- (Quill, l'éditeur du journal, et les modules secondaires se chargent à la demande : charger.js, LOT 10) -->
@@ -314,70 +315,85 @@
 <div id="vitrine-screen" class="screen-view vitrine no-print hidden">
     <div class="vit-page">
         <header class="vit-haut">
-            <img class="vit-logo" src="IMG/logo-192.png" alt="" width="192" height="192">
-            <span class="vit-marque">Bones &amp; Blades</span>
+            <span class="vit-marque"><img src="IMG/logo-192.png" alt="" width="40" height="40">Bones &amp; Blades</span>
             <button type="button" class="vit-lien" data-vitrine="connexion">Se connecter</button>
         </header>
 
-        <section class="vit-une" aria-labelledby="vit-titre">
-            <div class="vit-une-texte">
-                <h1 id="vit-titre" tabindex="-1">Ta fiche de personnage D&amp;D&nbsp;5e, qui fait les calculs pour toi</h1>
-                <p class="vit-accroche">Caractéristiques, compétences, sorts, sac, jets de dés : Bones &amp; Blades tient les comptes pendant que tu joues. En français, avec les règles de 2014 et de 2024, de vrais dés en 3D, et même sans réseau.</p>
-                <div class="vit-actions">
-                    <button type="button" class="vit-btn vit-btn-plein" data-vitrine="inscription">Créer mon compte</button>
-                    <button type="button" class="vit-btn vit-btn-creux" data-vitrine="connexion">J’ai déjà un compte</button>
-                </div>
-                <p class="vit-rassure">Gratuit, sans publicité. Aucune carte bancaire demandée.</p>
-            </div>
-            <picture class="vit-fiche">
-                <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="IMG/vitrine/fiche-mobile-sombre.webp" width="750" height="1200">
-                <source media="(max-width: 700px)" srcset="IMG/vitrine/fiche-mobile-clair.webp" width="750" height="1200">
-                <source media="(prefers-color-scheme: dark)" srcset="IMG/vitrine/fiche-bureau-sombre.webp" width="1200" height="800">
-                <img src="IMG/vitrine/fiche-bureau-clair.webp" width="1200" height="800" decoding="async" alt="Une fiche de personnage ouverte : caractéristiques, compétences, combat et sorts.">
-            </picture>
+        <section class="vit-une">
+            <h1 id="vit-titre" tabindex="-1">Un gobelin vient de surgir.</h1>
+            <p class="vit-accroche">Choisis un héros et frappe. La fiche fait les calculs, tu joues. C’est tout le principe de Bones &amp; Blades, en français, pour D&amp;D 5e et 5.5e.</p>
         </section>
 
-        <div class="vit-blocs">
-            <section class="vit-bloc" aria-labelledby="vit-des-titre">
-                <h2 id="vit-des-titre"><span aria-hidden="true">🎲</span> Des dés qui roulent vraiment</h2>
-                <p>Un plateau en 3D, l’avantage et le désavantage, et l’historique de chaque jet, qu’on peut relancer. Essaie :</p>
-                <div class="vit-de">
-                    <button type="button" class="vit-btn vit-btn-plein" data-vitrine="d20">Lancer un d20</button>
-                    <p id="vit-d20-resultat" class="vit-resultat" role="status"></p>
+        <!-- Le mini combat : des héros d'exemple, rien n'est enregistré (vitrine.js). -->
+        <section class="vit-arene vit-cadre" aria-label="Essayer : un combat d’exemple">
+            <div class="vit-heros">
+                <div class="vit-choix" role="group" aria-label="Choisir un héros">
+                    <button type="button" class="vit-jeton" data-vitrine="heros" data-heros="brom" aria-pressed="true"><span>B</span>Brom</button>
+                    <button type="button" class="vit-jeton" data-vitrine="heros" data-heros="elowen" aria-pressed="false"><span>E</span>Elowen</button>
+                    <button type="button" class="vit-jeton" data-vitrine="heros" data-heros="selene" aria-pressed="false"><span>S</span>Sélène</button>
                 </div>
-                <p class="vit-note">Le plateau 3D ne se charge qu’à ton premier lancer.</p>
-            </section>
+                <p class="vit-classe" id="vit-classe">Barbare de niveau 1</p>
+                <label class="vit-niveau" for="vit-niveau">Monte son niveau : <b id="vit-niveau-val">1</b></label>
+                <input type="range" id="vit-niveau" min="1" max="20" value="1">
+                <dl class="vit-chiffres">
+                    <div class="vit-rond"><dt>Points de vie</dt><dd id="vit-pv">15</dd></div>
+                    <div class="vit-rond"><dt>Armure</dt><dd id="vit-ca">14</dd></div>
+                    <div class="vit-rond"><dt>Attaque</dt><dd id="vit-att">+5</dd></div>
+                </dl>
+                <p class="vit-arme" id="vit-arme">Grande hache · 1d12+3 dégâts</p>
+            </div>
 
-            <section class="vit-bloc" aria-labelledby="vit-regles-titre">
-                <h2 id="vit-regles-titre"><span aria-hidden="true">📖</span> Les règles, en français</h2>
-                <p>Sorts, monstres, objets, classes, espèces et états, tirés des documents de référence officiels en français : le SRD 5.1 pour les règles de 2014, le SRD 5.2.1 pour celles de 2024. Tout se consulte sans compte.</p>
-                <button type="button" class="vit-btn vit-btn-creux" data-vitrine="regles">Parcourir les règles</button>
-            </section>
+            <div class="vit-monstre">
+                <svg id="vit-gobelin" viewBox="0 0 200 180" role="img" aria-label="Un gobelin">
+                    <path d="M62 66C40 58 22 40 14 24C34 28 52 34 68 46M138 66C160 58 178 40 186 24C166 28 148 34 132 46"/>
+                    <path d="M66 52C76 30 124 28 136 52C148 74 138 108 100 116C62 108 52 74 66 52Z"/>
+                    <path class="vit-yeux" d="M74 68L92 74M126 68L108 74M82 76L84 79M118 76L116 79"/>
+                    <path d="M97 80L93 92L103 92M78 98C92 108 110 108 124 96M86 101L89 108L93 103M109 103L113 108L116 100"/>
+                    <path d="M74 112L60 170L84 170L92 138L108 138L116 170L140 170L126 112M70 122L40 138L30 120M130 122L158 130L176 92M168 94L186 98"/>
+                </svg>
+                <p class="vit-barre-nom">Gobelin teigneux · armure <span id="vit-ca-monstre">13</span></p>
+                <div class="vit-barre"><i id="vit-barre"></i></div>
+                <p class="vit-barre-pv"><span id="vit-pv-monstre">14 / 14</span> points de vie</p>
+            </div>
 
-            <section class="vit-bloc vit-bloc-large" aria-labelledby="vit-cartes-titre">
-                <h2 id="vit-cartes-titre"><span aria-hidden="true">🃏</span> Une carte de héros à partager</h2>
-                <p>Ta fiche devient une carte illustrée, en image, au format portrait, story ou avatar. Des dizaines de styles se gagnent en jouant ; en voici quelques-uns.</p>
-                <ul class="vit-galerie">
-                    <li><figure><img src="IMG/vitrine/style-nuit.webp" width="432" height="540" loading="lazy" decoding="async" alt="Carte de héros au style Nuit"><figcaption>Nuit <small>offert</small></figcaption></figure></li>
-                    <li><figure><img src="IMG/vitrine/style-parchemin.webp" width="432" height="540" loading="lazy" decoding="async" alt="Carte de héros au style Parchemin"><figcaption>Parchemin <small>offert</small></figcaption></figure></li>
-                    <li class="vit-saison" hidden><figure><img width="432" height="540" loading="lazy" decoding="async" alt=""><figcaption><span class="vit-saison-nom"></span> <small>défi du mois</small></figcaption></figure></li>
-                </ul>
-            </section>
+            <div class="vit-action">
+                <button type="button" class="vit-btn vit-btn-plein" id="vit-frapper" data-vitrine="frapper">Frapper</button>
+                <p id="vit-journal" class="vit-journal" role="status">Il te regarde. Il attend. À toi.</p>
+                <button type="button" class="vit-btn vit-victoire" data-vitrine="inscription" hidden>Créer mon propre héros</button>
+            </div>
+        </section>
 
-            <section class="vit-bloc" aria-labelledby="vit-hl-titre">
-                <h2 id="vit-hl-titre"><span aria-hidden="true">📶</span> Même sans réseau</h2>
-                <p>Installe le site sur ton téléphone ou ton ordinateur, comme une application. Tes fiches s’ouvrent hors ligne, et tes modifications partent au cloud dès que le réseau revient.</p>
-            </section>
+        <h2>Ce que ta fiche fait pour toi</h2>
+        <ol class="vit-sommaire">
+            <li><strong>Elle te guide</strong><span>Un assistant crée ton personnage pas à pas, avec les règles de 2014 ou de 2024.</span></li>
+            <li><strong>Elle lance les dés</strong><span>Des dés en 3D, l’avantage, le désavantage et l’historique de tes jets.</span></li>
+            <li><strong>Elle tient le compte</strong><span>Bonus, sorts, sac, effets en cours, plusieurs classes à la fois.</span></li>
+            <li><strong>Elle accepte tes inventions</strong><span>Tes sorts, tes objets et tes créations à côté des règles officielles libres.</span></li>
+            <li><strong>Elle reste à toi</strong><span>Export et import de tes fiches, impression, et ça s’ouvre même sans réseau.</span></li>
+        </ol>
+        <p class="vit-centre"><button type="button" class="vit-btn" data-vitrine="regles">Feuilleter les règles sans compte</button></p>
 
-            <section class="vit-bloc" aria-labelledby="vit-prix-titre">
-                <h2 id="vit-prix-titre"><span aria-hidden="true">✨</span> Gratuit, pour de bon</h2>
-                <p>La fiche entière, les règles, les dés de base, le hors-ligne, l’export et l’import restent gratuits. Aucune option payante.</p>
-            </section>
-        </div>
+        <h2>Sur la table, dans la poche</h2>
+        <p>Téléphone, tablette ou ordinateur : ton héros te suit avec ton compte.</p>
+        <ul class="vit-appareils">
+            <li>
+                <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M44 5C56 4 68 6 78 5L81 9C80 34 82 60 80 83L76 86C66 85 54 87 45 85L42 81C43 56 41 32 42 8ZM54 11L68 10M57 79L66 79M50 24L72 23M50 34L67 34M50 44L71 43"/></svg>
+                <strong>Téléphone</strong><span>En pleine partie, d’une main.</span>
+            </li>
+            <li>
+                <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M20 9C48 7 76 10 100 8L104 13C103 34 105 56 103 78L98 82C72 80 45 83 21 81L17 76C18 54 16 34 17 12ZM30 24L56 23M30 34L52 34M30 44L55 43M66 24C76 22 90 23 91 25L90 66C82 68 72 66 66 67ZM56 74L65 74"/></svg>
+                <strong>Tablette</strong><span>La fiche entière sur la table.</span>
+            </li>
+            <li>
+                <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M18 8C46 6 74 9 101 7L104 11C103 28 105 46 103 61C74 63 46 60 17 62C18 44 16 26 18 8ZM4 72C40 70 80 73 116 71L109 81C76 83 44 80 11 82ZM30 22L54 21M30 32L50 32M64 21L91 22M64 31L84 31M30 48L90 47"/></svg>
+                <strong>Ordinateur</strong><span>Pour préparer son héros au calme.</span>
+            </li>
+        </ul>
 
         <footer class="vit-pied">
-            <p class="vit-pied-appel">Ton aventure commence ici.</p>
+            <p class="vit-pied-appel">La table t’attend.</p>
             <button type="button" class="vit-btn vit-btn-plein" data-vitrine="inscription">Créer mon compte</button>
+            <p class="vit-gratuit">Gratuit, sans publicité, sans carte bancaire.</p>
             <p class="vit-marques">Bones &amp; Blades n’est ni édité, ni approuvé par Wizards of the Coast. Dungeons &amp; Dragons et D&amp;D sont des marques de Wizards of the Coast LLC.</p>
         </footer>
     </div>

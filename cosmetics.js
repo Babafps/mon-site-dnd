@@ -33,7 +33,7 @@
     // Tout en CSS : aucune image à télécharger, aucun octet de plus, et ça
     // s'adapte au thème clair comme au sombre.
     const BACKGROUNDS = [
-        { key: '',         nom: 'Illustration',  desc: 'Le fond peint d’origine.' },
+        { key: '',         nom: 'Cuir',          desc: 'Le cuir uni de la maison.' },
         { key: 'velin',    nom: 'Vélin',         desc: 'Un parchemin clair et calme.' },
         { key: 'encre',    nom: 'Encre',         desc: 'Un lavis sombre, pour les tables de nuit.' },
         { key: 'nuit',     nom: 'Nuit d’encre',  desc: 'Bleu profond et étoiles pâles.',  ent: 'fonds-de-page' },

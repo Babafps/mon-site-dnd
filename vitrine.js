@@ -1,27 +1,24 @@
 // =====================================================
-// vitrine.js — la page d'accueil publique (LOT 9.3)
+// vitrine.js — la page d'accueil publique
 //
-// Ce que voit un visiteur avant d'avoir un compte : la fiche, les dés, des
-// styles de carte qui ne sont pas secrets, les règles, le hors-ligne, les
-// tarifs et les mentions légales. Le balisage vit dans index.html (lisible par
-// les moteurs de recherche, affiché avant les scripts) ; ce fichier ne fait que
-// le rendre vivant. Qui la voit : le script de démarrage en décide
-// (Demarrage.ecranVisiteur), et auth.js suit son avis.
+// Ce que voit un visiteur avant d'avoir un compte : un mini combat à jouer, ce
+// que fait la fiche, les appareils et les mentions légales. Le balisage vit dans
+// index.html (lisible par les moteurs de recherche, affiché avant les scripts),
+// le style dans style-vitrine.css ; ce fichier ne fait que rendre la page vivante.
+// Qui la voit : le script de démarrage en décide (Demarrage.ecranVisiteur).
 //
 // Chargé en `async` juste après la vitrine : ses boutons répondent avant que
 // le reste du site soit arrivé. Ce qui a besoin du reste attend `pret()`.
 //
-// Les dés 3D ne se chargent qu'au premier lancer, avec le moteur de la fiche
-// (des3d.js). Rien n'est consigné : pas de personnage, pas d'historique, aucun
-// secret, aucun compteur. Avec « mouvement réduit », le d20 se tire sans 3D.
+// Le combat est un exemple : rien n'est enregistré, et les dés sont tirés en
+// JavaScript simple (pas de 3D) pour rester léger sur les petits ordinateurs.
 // =====================================================
 (function () {
     'use strict';
 
-    const NOMS_SAISON = { hiver: 'Hiver', printemps: 'Printemps', ete: 'Été', automne: 'Automne' };
-    const calme = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+    const $ = (id) => document.getElementById(id);
 
-    /** `fn` quand les scripts de la page sont là (auth.js, charger.js, pricing.js…). */
+    /** `fn` quand les scripts de la page sont là (auth.js, charger.js…). */
     function pret(fn) {
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => fn(), { once: true });
         else fn();
@@ -31,7 +28,7 @@
     function aller(id) {
         if (typeof window.navTo === 'function') { window.navTo(id); return; }
         ['loading-screen', 'vitrine-screen', 'login-screen'].forEach(s => {
-            const el = document.getElementById(s);
+            const el = $(s);
             if (el) el.classList.toggle('hidden', s !== id);
         });
     }
@@ -41,14 +38,13 @@
         if (window.AuthEcran) window.AuthEcran.onglet(onglet);
         const suite = () => {
             if (window.AuthEcran) window.AuthEcran.onglet(onglet);
-            const champ = document.getElementById(onglet === 'inscription' ? 'signup-email' : 'signin-email');
+            const champ = $(onglet === 'inscription' ? 'signup-email' : 'signin-email');
             if (champ) champ.focus({ preventScroll: true });
         };
         if (window.AuthEcran && window.AuthEcran.pret) { suite(); return; }
         // Le formulaire est à l'écran, mais auth.js ne l'a pas encore branché : ses
         // boutons patientent, plutôt que d'avaler un clic sans rien faire.
-        const boutons = ['btn-signin', 'btn-signup', 'btn-send-reset']
-            .map(id => document.getElementById(id)).filter(Boolean);
+        const boutons = ['btn-signin', 'btn-signup', 'btn-send-reset'].map($).filter(Boolean);
         boutons.forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
         document.addEventListener('auth:pret', () => {
             boutons.forEach(b => { b.disabled = false; b.removeAttribute('aria-busy'); });
@@ -59,85 +55,108 @@
     function versVitrine() {
         aller('vitrine-screen');
         window.scrollTo(0, 0);
-        const titre = document.getElementById('vit-titre');
+        const titre = $('vit-titre');
         if (titre) titre.focus({ preventScroll: true });
     }
 
-    // ---------- Le d20 de démonstration ----------
-    let lancerEnCours = false;
-    let effacer = null;
+    // ---------- Le mini combat ----------
+    // Trois héros d'exemple, avec les règles de base : bonus de maîtrise selon le
+    // niveau, points de vie moyens par niveau, coup critique = dés doublés.
+    const HEROS = {
+        brom:   { classe: 'Barbare', arme: 'Grande hache', faces: 12, mod: 3, bonusDegats: 3, pvBase: 15, pvNiveau: 10, ca: 14 },
+        elowen: { classe: 'Rôdeuse', arme: 'Arc long', faces: 8, mod: 3, bonusDegats: 3, pvBase: 12, pvNiveau: 8, ca: 14 },
+        selene: { classe: 'Magicienne', arme: 'Trait de feu', faces: 10, mod: 3, bonusDegats: 0, pvBase: 8, pvNiveau: 6, ca: 12 }
+    };
+    const CA_MONSTRE = 13;
+    let choisi = 'brom', niveau = 1, pvMax = 14, pv = 14, tours = 0;
 
-    /** Un d20 lancé en 3D ; null si la 3D n'est pas là. */
-    async function d20En3D(dire) {
-        await new Promise(pret);
-        if (!window.charger) return null;
-        await window.charger('des3d');
-        const boite = await window.MoteurDes.creer();
-        dire('Ça roule…');
-        clearTimeout(effacer);
-        try { boite.clear(); } catch (e) {}
-        try {
-            const res = await Promise.race([
-                boite.roll('1d20'),
-                new Promise((_, non) => setTimeout(() => non(new Error('Le lancer 3D ne répond pas.')), 9000))
-            ]);
-            const d20 = (res || []).find(d => d && d.sides === 20);
-            return d20 ? d20.value : null;
-        } finally {
-            effacer = setTimeout(() => { try { boite.clear(); } catch (e) {} }, 4500);
-        }
+    const de = (faces) => 1 + Math.floor(Math.random() * faces);
+    const maitrise = () => 2 + Math.floor((niveau - 1) / 4);
+    const attaque = () => HEROS[choisi].mod + maitrise();
+    // Le trait de feu gagne un dé aux niveaux 5, 11 et 17 ; les guerriers et rôdeurs
+    // gagnent une deuxième attaque au niveau 5.
+    const nbDes = () => (choisi !== 'selene' ? 1 : niveau >= 17 ? 4 : niveau >= 11 ? 3 : niveau >= 5 ? 2 : 1);
+    const nbAttaques = () => (choisi !== 'selene' && niveau >= 5 ? 2 : 1);
+
+    function ecrire(id, texte) {
+        const el = $(id);
+        if (!el || el.textContent === String(texte)) return;
+        el.textContent = texte;
+        const rond = el.closest('.vit-rond');
+        if (rond) { rond.classList.remove('bouge'); void rond.offsetWidth; rond.classList.add('bouge'); }
     }
 
-    async function lancerD20(bouton) {
-        if (lancerEnCours) return;
-        lancerEnCours = true;
-        const sortie = document.getElementById('vit-d20-resultat');
-        const dire = (html, classe) => {
-            if (!sortie) return;
-            sortie.className = 'vit-resultat' + (classe ? ' ' + classe : '');
-            sortie.innerHTML = html;
-        };
-        bouton.disabled = true;
-        bouton.setAttribute('aria-busy', 'true');
-
-        let valeur = null;
-        if (!calme()) {
-            dire('Les dés arrivent…');
-            try { valeur = await d20En3D(dire); }
-            catch (e) { /* pas de 3D (WebGL absent, fichier manquant, hors ligne) : repli ci-dessous */ }
-        }
-        if (!(valeur >= 1 && valeur <= 20)) valeur = 1 + Math.floor(Math.random() * 20);
-
-        if (valeur === 20) dire('<b>20</b> Vingt naturel : réussite critique !', 'est-critique');
-        else if (valeur === 1) dire('<b>1</b> Un naturel… échec critique.', 'est-echec');
-        else dire(`<b>${valeur}</b> Sur ta fiche, le bonus s’ajoute tout seul.`);
-
-        bouton.removeAttribute('aria-busy');
-        bouton.disabled = false;
-        bouton.textContent = 'Relancer le d20';
-        lancerEnCours = false;
+    function majHeros() {
+        const h = HEROS[choisi];
+        ecrire('vit-classe', `${h.classe} de niveau ${niveau}`);
+        ecrire('vit-niveau-val', niveau);
+        ecrire('vit-pv', h.pvBase + h.pvNiveau * (niveau - 1));
+        ecrire('vit-ca', h.ca);
+        ecrire('vit-att', '+' + attaque());
+        ecrire('vit-arme', `${h.arme} · ${nbDes()}d${h.faces}${h.bonusDegats ? '+' + h.bonusDegats : ''} dégâts${nbAttaques() > 1 ? ' · 2 attaques' : ''}`);
+        const curseurNiveau = $('vit-niveau');
+        curseurNiveau.style.setProperty('--rempli', (100 * (niveau - 1) / (curseurNiveau.max - 1)) + '%');
+        document.querySelectorAll('.vit-jeton').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.heros === choisi)));
     }
 
-    // ---------- Ce qui dépend du reste du site ----------
+    function majMonstre() {
+        $('vit-pv-monstre').textContent = `${pv} / ${pvMax}`;
+        $('vit-barre').style.width = (100 * pv / pvMax) + '%';
+    }
 
-    /** Le style de la saison en cours : celui que le défi du mois fait gagner (exploits-suivi.js). */
-    function montrerSaison() {
-        const li = document.querySelector('#vitrine-screen .vit-saison');
-        if (!li) return;
-        // exploits-suivi.js arrive après le premier affichage (charger.js, LOT 10).
-        if (!window.Defis && window.charger) {
-            const attendre = window.charger.apresAffichage || ((fn) => fn());
-            attendre(() => window.charger('secrets').then(() => { if (window.Defis) montrerSaison(); }).catch(() => {}));
+    /** Un nouveau gobelin, plus solide quand le héros a du niveau. */
+    function nouveauCombat(message) {
+        pvMax = pv = 11 + 3 * niveau;
+        tours = 0;
+        $('vit-gobelin').classList.remove('vaincu', 'touche');
+        $('vit-frapper').textContent = 'Frapper';
+        document.querySelector('#vitrine-screen .vit-victoire').hidden = true;
+        dire(message);
+        majMonstre();
+    }
+
+    function dire(texte, critique) {
+        const j = $('vit-journal');
+        j.textContent = texte;
+        j.classList.toggle('est-critique', !!critique);
+    }
+
+    /** Une attaque : renvoie les dégâts (0 si raté) et ce qu'il faut raconter. */
+    function uneAttaque() {
+        const h = HEROS[choisi], d20 = de(20), total = d20 + attaque();
+        if (d20 === 1) return { degats: 0, texte: 'Dé 1 : échec critique, il ricane.' };
+        if (d20 !== 20 && total < CA_MONSTRE) return { degats: 0, texte: `Dé ${d20} + ${attaque()} = ${total} : raté.` };
+        const jets = nbDes() * (d20 === 20 ? 2 : 1);
+        let degats = h.bonusDegats;
+        for (let i = 0; i < jets; i++) degats += de(h.faces);
+        const coup = d20 === 20 ? '20 naturel, coup critique !' : `Dé ${d20} + ${attaque()} = ${total} : touché,`;
+        return { degats, critique: d20 === 20, texte: `${coup} ${degats} dégâts.` };
+    }
+
+    function frapper() {
+        if (pv <= 0) { nouveauCombat('Un autre gobelin prend sa place.'); return; }
+        tours++;
+        const recit = [];
+        let total = 0, critique = false;
+        for (let i = 0; i < nbAttaques() && pv > 0; i++) {
+            const a = uneAttaque();
+            pv = Math.max(0, pv - a.degats);
+            total += a.degats;
+            critique = critique || !!a.critique;
+            recit.push(a.texte);
+        }
+        majMonstre();
+        const gob = $('vit-gobelin');
+        gob.classList.remove('touche'); void gob.getBoundingClientRect();
+        if (pv > 0) {
+            if (total) gob.classList.add('touche');
+            dire(recit.join(' '), critique);
             return;
         }
-        if (!window.Defis || typeof window.Defis.saisonDe !== 'function') return;
-        const saison = window.Defis.saisonDe(new Date().getMonth() + 1);
-        if (!NOMS_SAISON[saison]) return;
-        const img = li.querySelector('img');
-        img.src = 'IMG/vitrine/style-' + saison + '.webp';
-        img.alt = 'Carte de héros au style ' + NOMS_SAISON[saison];
-        li.querySelector('.vit-saison-nom').textContent = NOMS_SAISON[saison];
-        li.hidden = false;
+        gob.classList.add('vaincu');
+        dire(`${recit.join(' ')} Gobelin à terre en ${tours} tour${tours > 1 ? 's' : ''} !`, true);
+        $('vit-frapper').textContent = 'Encore un';
+        document.querySelector('#vitrine-screen .vit-victoire').hidden = false;
     }
 
     document.addEventListener('click', (e) => {
@@ -151,8 +170,13 @@
             case 'decouvrir':
                 versVitrine();
                 break;
-            case 'd20':
-                lancerD20(b);
+            case 'heros':
+                choisi = b.dataset.heros;
+                majHeros();
+                nouveauCombat('Changement de héros. Le gobelin revient.');
+                break;
+            case 'frapper':
+                frapper();
                 break;
             case 'regles':
                 pret(() => { if (window.RulesPage) window.RulesPage.open('vitrine-screen'); });
@@ -160,6 +184,16 @@
         }
     });
 
+    document.addEventListener('input', (e) => {
+        if (e.target.id !== 'vit-niveau') return;
+        niveau = Number(e.target.value);
+        majHeros();
+        nouveauCombat('Niveau changé : tout est recalculé.');
+    });
+
+    // Au retour arrière, le navigateur peut avoir gardé la position du curseur.
+    const curseur = $('vit-niveau');
+    if (curseur) { niveau = Number(curseur.value) || 1; majHeros(); nouveauCombat('Il te regarde. Il attend. À toi.'); }
 
     window.Vitrine = { versConnexion, versVitrine };
 })();
