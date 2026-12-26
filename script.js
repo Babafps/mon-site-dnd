@@ -3613,12 +3613,19 @@ document.addEventListener('DOMContentLoaded', () => {
         // petit niveau porté par les aptitudes des sous-classes. Aucune table à
         // écrire, et une classe perso est traitée exactement comme une autre.
         function lvupSubclassLevel(cls) {
-            let at = 0;
-            ((cls && cls.subclasses) || []).forEach(s => (s.features || []).forEach(f => {
-                const lv = Number(f.level) || 0;
-                if (lv && (!at || lv < at)) at = lv;
-            }));
-            return at;
+            const subs = (cls && cls.subclasses) || [];
+            const minimum = (liste) => {
+                let at = 0;
+                liste.forEach(s => (s.features || []).forEach(f => {
+                    const lv = Number(f.level) || 0;
+                    if (lv && (!at || lv < at)) at = lv;
+                }));
+                return at;
+            };
+            // Les sous-classes officielles fixent le niveau : une création maison ne doit
+            // pas le décaler. Une classe entièrement maison suit ses propres niveaux, et
+            // le niveau 3 si aucun n'est saisi.
+            return minimum(subs.filter(s => s.source !== 'perso')) || minimum(subs) || (subs.length ? 3 : 0);
         }
 
         function buildSubclassStep(plan) {
@@ -3642,8 +3649,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** Les aptitudes qu'une sous-classe donne À CE NIVEAU. */
         function lvupSubFeatures(plan, sub) {
+            // Une sous-classe qu'on vient de choisir (en retard, ou maison avec des niveaux
+            // plus bas ou vides) donne aussi ses aptitudes passées : sinon elles ne
+            // viendraient jamais. Chacune reste décochable à l'écran.
+            const rattrape = !!sub && sub !== plan.sub;
             return ((sub && sub.features) || [])
-                .filter(f => Number(f.level) === plan.classeNiveau.to)
+                .filter(f => Number(f.level) === plan.classeNiveau.to
+                    || (rattrape && (Number(f.level) || 0) < plan.classeNiveau.to))
                 .map(f => ({ id: f.id, name: f.name, text: f.text, from: sub.name,
                              subclass: true, options: f.options || null }));
         }
@@ -3772,7 +3784,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const lignes = plan.classes.map((c, i) => `
                 <label class="lvup-cl-opt">
                     <input type="radio" name="lvup-classe" value="${i}"${choisie(c) ? ' checked' : ''}>
-                    <span class="lvup-cl-carte">
+                    <span class="lvup-cl-carte bb-carte">
                         <b>${escAb(c.nom)}</b>
                         <i>niveau ${c.niveau} <span class="lvup-arrow">→</span> ${c.niveau + 1}${c.sousClasse ? ' · ' + escAb(c.sousClasse) : ''}</i>
                     </span>
@@ -3781,7 +3793,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nouvelle = place ? `
                 <label class="lvup-cl-opt">
                     <input type="radio" name="lvup-classe" value="new"${plan.nouvelleClasse ? ' checked' : ''}>
-                    <span class="lvup-cl-carte is-new">
+                    <span class="lvup-cl-carte bb-carte">
                         <b>Une nouvelle classe</b>
                         <i>Commencer un multiclassage — tu ne reçois qu’une partie de ses maîtrises</i>
                     </span>
@@ -3796,7 +3808,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="lvup-cl-prereq" role="status"></div>
                 </div>` : `<p class="lvup-step-note">Six classes, c’est déjà beaucoup.</p>`;
 
-            return `<h3 class="lvup-step-title">Quelle classe monte ?</h3>
+            return `<h3 class="lvup-step-title bb-titre">Quelle classe monte ?</h3>
                 <p class="lvup-step-note">Niveau de personnage ${plan.from}
                     <span class="lvup-arrow">→</span> ${plan.to}. Un seul de tes niveaux de classe augmente.</p>
                 <div class="lvup-cl-list">${lignes}${nouvelle}</div>`;
@@ -3813,7 +3825,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const txtTag = (o.kind === 'info' || o.kind === 'fixed') ? 'div' : 'label';
             const txtAttr = txtTag === 'label' ? ` for="${id}"` : '';
             return `<div class="lvup-row${o.kind ? ' is-' + o.kind : ''}">${mark}`
-                 + `<span class="lvup-ico" aria-hidden="true">${o.ico}</span>`
                  + `<${txtTag} class="lvup-txt"${txtAttr}><b>${o.title}</b>`
                  + `${o.detail ? `<i>${o.detail}</i>` : ''}${o.extra || ''}</${txtTag}>`
                  + `${o.ctl || ''}</div>`;
@@ -3838,7 +3849,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rows = [];
 
             rows.push(lvupRow({
-                key: 'level', kind: 'fixed', ico: '⬆️',
+                key: 'level', kind: 'fixed',
                 // Multiclassé, deux niveaux montent en même temps : celui de la
                 // classe (qui donne les aptitudes) et celui du personnage.
                 title: plan.multi
@@ -3852,12 +3863,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
 
             if (plan.prof.changed) rows.push(lvupRow({
-                key: 'prof', kind: 'fixed', ico: '🎯',
+                key: 'prof', kind: 'fixed',
                 title: `Bonus de maîtrise +${plan.prof.from} <span class="lvup-arrow">→</span> +${plan.prof.to}`
             }));
 
             rows.push(lvupRow({
-                key: 'hd', ico: '🎲', title: 'Dé de vie supplémentaire',
+                key: 'hd', title: 'Dé de vie supplémentaire',
                 // Multiclassé, la réserve mélange les tailles : on annonce la
                 // répartition réelle plutôt qu'un « 5d8 » qui n'existe nulle part.
                 detail: plan.desMelanges
@@ -3868,7 +3879,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
 
             if (plan.die) rows.push(lvupRow({
-                key: 'hp', ico: '❤️', title: 'Points de vie maximum',
+                key: 'hp', title: 'Points de vie maximum',
                 detail: '<span class="lvup-hp-detail"></span>',
                 ctl: `<span class="lvup-ctl">
                         <select class="lvup-hp-mode" aria-label="Mode de calcul des PV">
@@ -3878,19 +3889,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         </select>
                         <input type="number" class="lvup-hp-val" min="0" max="99"
                                value="${plan.hp.value}" aria-label="PV gagnés" disabled>
-                        <button type="button" class="lvup-mini lvup-hp-roll"
-                                title="Lancer 1d${plan.die}">🎲</button>
+                        <button type="button" class="lvup-mini lvup-hp-roll bb-btn"
+                                title="Lancer 1d${plan.die}">Lancer</button>
                       </span>`
             }));
 
             plan.slots.forEach(s => rows.push(lvupRow({
-                key: 'slot' + s.rank, ico: '✨',
+                key: 'slot' + s.rank,
                 title: `Emplacements de sorts de niveau ${s.rank}`,
                 detail: `${s.from} <span class="lvup-arrow">→</span> ${s.to}`
             })));
 
             if (plan.pact) rows.push(lvupRow({
-                key: 'pact', ico: '🕯️',
+                key: 'pact',
                 title: `Magie de pacte : ${plan.pact.count} emplacement(s) de niveau ${plan.pact.rank}`,
                 detail: `${plan.pact.from} <span class="lvup-arrow">→</span> ${plan.pact.to}`
                       + (plan.pact.clear
@@ -3899,17 +3910,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }));
 
             plan.columns.forEach((c, i) => rows.push(lvupRow({
-                key: 'col' + i, kind: 'info', ico: '📈',
+                key: 'col' + i, kind: 'info',
                 title: `${escAb(c.label)} : ${escAb(c.from == null ? '—' : c.from)} `
                      + `<span class="lvup-arrow">→</span> ${escAb(c.to)}`,
                 detail: 'Table de progression — à reporter toi-même'
             })));
 
             const warn = plan.warnings.length
-                ? `<div class="lvup-warns">${plan.warnings.map(w => `<p>⚠️ ${escAb(w)}</p>`).join('')}</div>`
+                ? `<div class="lvup-warns">${plan.warnings.map(w => `<p>${escAb(w)}</p>`).join('')}</div>`
                 : '';
 
-            return `<h3 class="lvup-step-title">Ce que le niveau apporte</h3>${warn}${rows.join('')}`;
+            return `<h3 class="lvup-step-title bb-titre">Ce que le niveau apporte</h3>${warn}${rows.join('')}`;
         }
 
         // ---------- Étape 2 : sous-classe ----------
@@ -3924,7 +3935,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // afficherait le code de l'entité.
                 const raw = String((s.desc || [])[0] || '');
                 const intro = raw.length > 320 ? raw.slice(0, 320).replace(/\s+\S*$/, '') + '…' : raw;
-                return `<button type="button" class="lvup-card lvup-sub-card${s.id === chosenId ? ' is-on' : ''}"
+                return `<button type="button" class="lvup-card bb-carte lvup-sub-card${s.id === chosenId ? ' is-on' : ''}"
                                 data-sub="${escAb(s.id)}" aria-pressed="${s.id === chosenId}">
                     <span class="lvup-card-name">${escAb(s.name)}${s.source === 'perso'
                         ? ' <span class="lvup-perso">perso</span>' : ''}</span>
@@ -3936,7 +3947,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </button>`;
             }).join('');
 
-            return `<h3 class="lvup-step-title">${st.late ? 'Ta sous-classe n’est pas renseignée' : 'Choisis ta voie'}</h3>
+            return `<h3 class="lvup-step-title bb-titre">${st.late ? 'Ta sous-classe n’est pas renseignée' : 'Choisis ta voie'}</h3>
                 <p class="lvup-step-note">${st.late
                     ? `Ta classe choisit sa sous-classe au niveau ${st.at} et la fiche n’en porte aucune. `
                       + `Tu peux la renseigner ici — ou fermer, rien n’est obligatoire.`
@@ -3962,7 +3973,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${c.required ? '' : '<p class="lvup-step-note">Ces options ne sont peut-être pas un vrai choix : '
                     + 'prends-en si ta table le veut, rien n’est bloqué.</p>'}
                 <div class="lvup-cards">${c.options.map(o => `
-                    <button type="button" class="lvup-card lvup-opt-card${c.chosen.has(o.id) ? ' is-on' : ''}${o.taken ? ' is-taken' : ''}"
+                    <button type="button" class="lvup-card bb-carte lvup-opt-card${c.chosen.has(o.id) ? ' is-on' : ''}${o.taken ? ' is-taken' : ''}"
                             data-opt="${escAb(o.id)}" aria-pressed="${c.chosen.has(o.id)}"
                             ${o.taken ? 'disabled title="Déjà sur ta fiche"' : ''}>
                         <span class="lvup-card-name">${escAb(o.name)}${o.taken ? ' <span class="lvup-perso">déjà pris</span>' : ''}</span>
@@ -3974,20 +3985,20 @@ document.addEventListener('DOMContentLoaded', () => {
         function lvupFeatsHtml(plan) {
             plan.features.forEach((f, i) => { f.ckKey = 'feat' + i; });
             if (!plan.features.length) {
-                return `<h3 class="lvup-step-title">Aptitudes</h3>
+                return `<h3 class="lvup-step-title bb-titre">Aptitudes</h3>
                     <p class="lvup-step-note">Aucune aptitude à ce niveau${plan.subclass && !plan.subclass.chosen
                         ? ' — choisis d’abord ta sous-classe, elle en apporte peut-être.' : '. Profite de la marge.'}</p>`;
             }
             const body = plan.features.map(f => {
                 const row = lvupRow({
-                    key: f.ckKey, ico: f.subclass ? '🜁' : '📜',
+                    key: f.ckKey,
                     title: escAb(f.name) + (f.subclass ? ` <span class="lvup-src">(${escAb(f.from)})</span>` : ''),
                     detail: 'Ajoutée au module « Capacités »',
                     extra: lvupFeatBody(f, !f.choice)
                 });
                 return row + (f.choice ? lvupChoiceHtml(f) : '');
             }).join('');
-            return `<h3 class="lvup-step-title">Ce que tu apprends</h3>${body}`;
+            return `<h3 class="lvup-step-title bb-titre">Ce que tu apprends</h3>${body}`;
         }
 
         // ---------- Étape 4 : caractéristique ou don ----------
@@ -3996,7 +4007,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const opts = () => '<option value="">— choisir —</option>'
                 + LVUP_ABILITIES.map(([k, n]) =>
                     `<option value="${k}">${n} (${lvupNum('stat-' + k) || 10})</option>`).join('');
-            return `<h3 class="lvup-step-title">${escAb(plan.asi.name || 'Amélioration de caractéristique')}</h3>
+            return `<h3 class="lvup-step-title bb-titre">${escAb(plan.asi.name || 'Amélioration de caractéristique')}</h3>
             <p class="lvup-step-note">Un choix à faire : personne ne peut le deviner à ta place.</p>
             <div class="lvup-asi">
                 <div class="lvup-asi-modes">
@@ -4039,13 +4050,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 : '';
 
             if (!sp.catalog.length) {
-                return `<h3 class="lvup-step-title">Sorts</h3>
+                return `<h3 class="lvup-step-title bb-titre">Sorts</h3>
                     <p class="lvup-step-note">${escAb(head)}. Aucun sort à te proposer ici —
                     le grimoire s’ouvrira à la fin.</p>`;
             }
 
             const tabs = sp.ranks.map(r =>
-                `<button type="button" class="lvup-sp-tab" data-rank="${r}">${escAb(spRankLabel(r))}</button>`).join('');
+                `<button type="button" class="lvup-sp-tab bb-lien" data-rank="${r}">${escAb(spRankLabel(r))}</button>`).join('');
             const swap = (sp.canSwap && sp.mine.length) ? `
                 <div class="lvup-sp-swap">
                     <label><input type="checkbox" class="lvup-sp-swap-on"> Remplacer un sort que je connais</label>
@@ -4056,14 +4067,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>` : '';
 
             return `<div class="lvup-sp-head">
-                    <h3 class="lvup-step-title">Sorts</h3>
+                    <h3 class="lvup-step-title bb-titre">Sorts</h3>
                     <div class="lvup-sp-count" role="status"></div>
                 </div>
                 <p class="lvup-step-note">${escAb(head)}${note ? ' — ' + escAb(note) : ''}</p>
                 <div class="lvup-sp-tabs">${tabs}</div>
                 <input type="search" class="lvup-sp-search" placeholder="Chercher un sort…"
                        aria-label="Chercher un sort">
-                <div class="lvup-sp-read" hidden></div>
+                <div class="lvup-sp-read bb-cadre" hidden></div>
                 <div class="lvup-sp-grid"></div>
                 ${swap}
                 <label class="lvup-sp-later"><input type="checkbox" class="lvup-sp-later-ck">
@@ -4076,15 +4087,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const inner = `<div class="lvup-gains-list"></div>`;
             return fold
                 ? `<details class="lvup-gains lvup-gains-fold" data-gains>
-                       <summary class="lvup-gains-head">Ce que tu gagnes</summary>${inner}</details>`
-                : `<div class="lvup-gains" data-gains>
-                       <div class="lvup-gains-head">Ce que tu gagnes</div>${inner}</div>`;
+                       <summary class="lvup-gains-head bb-soustitre">Ce que tu gagnes</summary>${inner}</details>`
+                : `<div class="lvup-gains lvup-gains-cote" data-gains>
+                       <div class="lvup-gains-head bb-soustitre">Ce que tu gagnes</div>${inner}</div>`;
         }
 
         function lvupMarkup(plan) {
             const rail = plan.steps.map((id, i) =>
                 `<button type="button" class="lvup-step" data-step="${id}" data-i="${i}">
-                    <span class="lvup-step-mark" aria-hidden="true">○</span>
+                    <span class="lvup-step-mark" aria-hidden="true">${i + 1}</span>
                     <span class="lvup-step-name">${escAb(LVUP_STEP_NAMES[id] || id)}</span>
                  </button>`).join('');
 
@@ -4092,39 +4103,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 `<section class="lvup-step-panel" data-panel="${id}"
                           aria-label="${escAb(LVUP_STEP_NAMES[id] || id)}">${lvupStepHtml(plan, id)}</section>`).join('');
 
-            return `<div class="lvup-book" role="document">
-                <div class="lvup-page lvup-page-l">
-                    <div class="lvup-head">
+            return `<div class="lvup-book bb-cadre bb-fenetre" role="document">
+                <header class="lvup-tete">
+                    <div class="lvup-big bb-rond">${plan.to}</div>
+                    <div class="lvup-qui">
                         <div class="lvup-kicker">Montée de niveau</div>
-                        <div class="lvup-big">${plan.to}</div>
                         <div class="lvup-sub">${plan.multi
                             ? escAb(plan.className) + ' ' + plan.classeNiveau.to + (plan.subName ? ' · ' + escAb(plan.subName) : '')
                             : plan.className
                             ? escAb(plan.className) + (plan.subName ? ' · ' + escAb(plan.subName) : '')
                             : 'Personnage'}</div>
                     </div>
-                    <div class="lvup-rule" aria-hidden="true">❦</div>
                     <nav class="lvup-rail" aria-label="Étapes de la montée">${rail}</nav>
-                    <div class="lvup-rule" aria-hidden="true">❦</div>
-                    ${lvupGainsBoxHtml(false)}
-                </div>
-                <div class="lvup-page lvup-page-r">
+                </header>
+                <div class="lvup-page-r">
                     ${panels}
                     ${lvupGainsBoxHtml(true)}
                 </div>
+                ${lvupGainsBoxHtml(false)}
                 <footer class="lvup-foot">
-                    <button type="button" class="lvup-btn lvup-btn-ghost" data-act="cancel">Annuler</button>
-                    <span class="lvup-foot-nav">
-                        <button type="button" class="lvup-btn lvup-btn-ghost lvup-arrow-btn"
-                                data-act="prev" aria-label="Étape précédente" title="Étape précédente">←</button>
-                        <button type="button" class="lvup-btn lvup-btn-ghost lvup-arrow-btn"
-                                data-act="next" aria-label="Étape suivante" title="Étape suivante">→</button>
-                        <button type="button" class="lvup-btn lvup-btn-ghost lvup-skip"
-                                data-act="skip" title="Renoncer aux choix de cette étape et passer à la suivante">Passer</button>
-                    </span>
+                    <button type="button" class="lvup-btn bb-lien" data-act="cancel">Annuler</button>
+                    <button type="button" class="lvup-btn bb-lien" data-act="all"
+                            title="Prendre les choix par défaut et finir tout de suite">Tout appliquer d’un coup</button>
                     <span class="lvup-foot-end">
-                        <button type="button" class="lvup-btn lvup-btn-alt" data-act="all">✦ Tout appliquer</button>
-                        <button type="button" class="lvup-btn lvup-btn-main" data-act="confirm">✦ Terminer la montée</button>
+                        <button type="button" class="lvup-btn bb-lien" data-act="skip"
+                                title="Renoncer aux choix de cette étape et passer à la suivante">Passer</button>
+                        <button type="button" class="lvup-btn bb-btn" data-act="prev">Retour</button>
+                        <button type="button" class="lvup-btn bb-btn bb-btn-plein" data-act="next">Continuer</button>
+                        <button type="button" class="lvup-btn bb-btn bb-btn-plein" data-act="confirm">Terminer la montée</button>
                     </span>
                 </footer>
             </div>`;
@@ -4266,7 +4272,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const off = !on && !s.known && locked;
             const marks = [s.concentration ? '<span class="lvup-tile-m" title="Concentration">C</span>' : '',
                            s.ritual ? '<span class="lvup-tile-m" title="Rituel">R</span>' : ''].join('');
-            return `<button type="button" class="lvup-tile${on ? ' is-on' : ''}${s.known ? ' is-known' : ''}`
+            return `<button type="button" class="lvup-tile bb-carte${on ? ' is-on' : ''}${s.known ? ' is-known' : ''}`
                  + `${off ? ' is-locked' : ''}${s.id === openId ? ' is-open' : ''}" data-sp="${escAb(s.id)}"
                         aria-pressed="${on}"${s.known ? ' title="Déjà dans ton grimoire"'
                             : (off ? ' title="Ton quota est atteint — décoche un sort pour en changer"' : '')}>
@@ -4308,8 +4314,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const on = sp.chosen.has(s.id);
                 const act = s.known
                     ? '<span class="lvup-read-known">Déjà dans ton grimoire</span>'
-                    : `<button type="button" class="lvup-mini lvup-read-take" data-sp="${escAb(s.id)}">`
-                      + `${on ? '✓ Choisi — retirer' : '✦ Apprendre ce sort'}</button>`;
+                    : `<button type="button" class="lvup-mini lvup-read-take bb-btn" data-sp="${escAb(s.id)}">`
+                      + `${on ? '✓ Choisi — retirer' : 'Apprendre ce sort'}</button>`;
                 readEl.hidden = false;
                 readEl.innerHTML = `<div class="lvup-read-head">
                         <b>${escAb(s.name)}</b>
@@ -4317,7 +4323,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             · ${escAb(SP_SCHOOL_FR[s.school] || s.school || '')}
                             ${window.Edition ? window.Edition.badge(window.SRD.getEdition()) : ''}</span>
                         <span class="lvup-read-act">${act}
-                            <button type="button" class="lvup-mini lvup-read-close" aria-label="Fermer la lecture">✕</button>
+                            <button type="button" class="lvup-mini lvup-read-close bb-lien">Fermer</button>
                         </span>
                     </div>
                     <div class="rw-body lvup-read-body">${window.SRD.renderEntry('spells', s)}
@@ -4402,43 +4408,43 @@ document.addEventListener('DOMContentLoaded', () => {
         // ---------- Ce que tu gagnes : le récapitulatif vivant ----------
 
         function lvupGains(ov, plan) {
-            const out = [{ ico: '⬆️', label: `Niveau ${plan.to}` }];
-            if (plan.prof.changed) out.push({ ico: '🎯', label: `Maîtrise +${plan.prof.to}` });
+            const out = [{ label: `Niveau ${plan.to}` }];
+            if (plan.prof.changed) out.push({ label: `Maîtrise +${plan.prof.to}` });
 
             const on = (key) => {
                 const el = ov.querySelector(`.lvup-ck[data-ck="${key}"]`);
                 return !el || el.checked;
             };
-            if (on('hd')) out.push({ ico: '🎲', label: plan.die ? `${plan.hitDice.to}d${plan.die}` : 'Un dé de vie' });
+            if (on('hd')) out.push({ label: plan.die ? `${plan.hitDice.to}d${plan.die}` : 'Un dé de vie' });
             const hpVal = Math.max(0, parseInt(ov.querySelector('.lvup-hp-val')?.value, 10) || 0);
-            if (plan.die && on('hp') && hpVal) out.push({ ico: '❤️', label: `+${hpVal} PV` });
-            plan.slots.forEach(s => { if (on('slot' + s.rank)) out.push({ ico: '✨', label: `${s.to} empl. niv. ${s.rank}` }); });
-            if (plan.pact && on('pact')) out.push({ ico: '🕯️', label: `Pacte : ${plan.pact.to} empl. niv. ${plan.pact.rank}` });
+            if (plan.die && on('hp') && hpVal) out.push({ label: `+${hpVal} PV` });
+            plan.slots.forEach(s => { if (on('slot' + s.rank)) out.push({ label: `${s.to} empl. niv. ${s.rank}` }); });
+            if (plan.pact && on('pact')) out.push({ label: `Pacte : ${plan.pact.to} empl. niv. ${plan.pact.rank}` });
 
             if (plan.subclass && plan.subclass.chosen) {
-                out.push({ ico: '🜂', label: plan.subclass.chosen.name });
+                out.push({ label: plan.subclass.chosen.name });
             }
             plan.features.forEach(f => {
                 if (!on(f.ckKey)) return;
-                out.push({ ico: f.subclass ? '🜁' : '📜', label: f.name });
+                out.push({ label: f.name });
                 if (!f.choice) return;
                 f.choice.options.filter(o => f.choice.chosen.has(o.id))
-                    .forEach(o => out.push({ ico: '◆', label: `${f.choice.name} : ${o.name}` }));
+                    .forEach(o => out.push({ label: `${f.choice.name} : ${o.name}` }));
             });
 
             lvupAsiPicks(ov, plan).forEach(([ab, n]) => {
                 const before = lvupNum('stat-' + ab) || 10;
-                out.push({ ico: '✨', label: `${lvupAbName(ab)} ${before} → ${Math.min(20, before + n)}` });
+                out.push({ label: `${lvupAbName(ab)} ${before} → ${Math.min(20, before + n)}` });
             });
             if (plan.asi && ov.querySelector('input[name="lvup-asi-mode"]:checked')?.value === 'feat') {
                 const fn = ov.querySelector('.lvup-feat-name')?.value.trim();
-                if (fn) out.push({ ico: '⭐', label: `Don : ${fn}` });
+                if (fn) out.push({ label: `Don : ${fn}` });
             }
 
             if (plan.spells) {
                 [...plan.spells.chosen].forEach(id => {
                     const s = plan.spells.byId.get(id);
-                    if (s) out.push({ ico: '📖', label: s.name });
+                    if (s) out.push({ label: s.name });
                 });
             }
             return out;
@@ -4452,7 +4458,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const ov = document.createElement('div');
             ov.id = 'levelup-plan';
-            ov.className = 'no-print';
+            ov.className = 'no-print bb';
             ov.setAttribute('role', 'dialog');
             ov.setAttribute('aria-modal', 'true');
             ov.setAttribute('aria-label', `Montée au niveau ${plan.to}`);
@@ -4641,13 +4647,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.setAttribute('aria-current', i === cur ? 'step' : 'false');
                     btn.title = bad ? issues[id] : '';
                     const mark = btn.querySelector('.lvup-step-mark');
-                    if (mark) mark.textContent = bad ? '⚠' : (i === cur ? '◆' : (i < cur ? '✓' : '○'));
+                    if (mark) mark.textContent = i < cur && !bad ? '✓' : (bad && i !== cur ? '!' : String(i + 1));
                 });
 
                 const gains = lvupGains(ov, plan);
                 ov.querySelectorAll('[data-gains] .lvup-gains-list').forEach(box => {
                     box.innerHTML = gains.map(g =>
-                        `<span class="lvup-gain"><span aria-hidden="true">${g.ico}</span> ${escAb(g.label)}</span>`).join('');
+                        `<span class="lvup-gain">${escAb(g.label)}</span>`).join('');
                 });
 
                 const first = plan.steps.find(id => issues[id]);
@@ -4658,8 +4664,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     b.setAttribute('aria-disabled', String(blocked));
                     b.title = blocked ? issues[first] : '';
                 });
-                ov.querySelector('[data-act="prev"]').disabled = (cur === 0);
-                ov.querySelector('[data-act="next"]').disabled = (cur === plan.steps.length - 1);
+                // Un seul gros bouton à la fois : « Continuer », puis « Terminer » au bout.
+                const derniere = cur === plan.steps.length - 1;
+                const btnNext = ov.querySelector('[data-act="next"]');
+                const focusPerdu = derniere && document.activeElement === btnNext;
+                ov.querySelector('[data-act="prev"]').hidden = (cur === 0);
+                btnNext.hidden = derniere;
+                btnDone.hidden = !derniere;
+                btnAll.hidden = derniere;
+                if (focusPerdu) btnDone.focus();
                 // « Passer » n'a de sens que là où il y a un choix à renoncer :
                 // ni sur le choix de classe, ni sur le récapitulatif.
                 const skip = ov.querySelector('[data-act="skip"]');
@@ -5016,17 +5029,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Ce qu'il reste à faire à la main.
             const rappels = [];
-            if (subDone) rappels.push(`🜂 Sous-classe : ${subDone}`);
-            if (hpAdded) rappels.push(`❤️ PV max +${hpAdded}`);
-            else rappels.push('❤️ Augmente tes PV max (dé de vie + mod. de Constitution)');
-            optDone.forEach(o => rappels.push(`◆ ${o}`));
-            if (asiDone.length) rappels.push('✨ ' + asiDone.join(' · '));
-            else if (featDone) rappels.push(`⭐ Don : ${featDone}`);
-            else if (plan.asi) rappels.push('✨ Amélioration de caractéristique ou don : à choisir');
-            plan.columns.forEach(c => rappels.push(`📈 ${c.label} : ${c.to}`));
-            if (!plan.cls) rappels.push('✨ Vérifie tes emplacements de sorts');
+            if (subDone) rappels.push(`Sous-classe : ${subDone}`);
+            if (hpAdded) rappels.push(`PV max +${hpAdded}`);
+            else rappels.push('Augmente tes PV max (dé de vie + mod. de Constitution)');
+            optDone.forEach(o => rappels.push(o));
+            if (asiDone.length) rappels.push(asiDone.join(' · '));
+            else if (featDone) rappels.push(`Don : ${featDone}`);
+            else if (plan.asi) rappels.push('Amélioration de caractéristique ou don : à choisir');
+            plan.columns.forEach(c => rappels.push(`${c.label} : ${c.to}`));
+            if (!plan.cls) rappels.push('Vérifie tes emplacements de sorts');
             if (plan.cls && !plan.features.length && !plan.asi) {
-                rappels.push('📜 Aucune aptitude à ce niveau — profite de la marge');
+                rappels.push('Aucune aptitude à ce niveau — profite de la marge');
             }
 
             // Sorts : ce qui vient d'être inscrit, et ce qui manque encore. Le
@@ -5041,8 +5054,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const mN = (inf && inf.spells_known != null)
                     ? Math.max(0, lvupInt(inf.spells_known) - (spells.length - have0)) : 0;
 
-                if (spellsDone.removed) rappels.push(`📖 « ${spellsDone.removed} » rendu à l’oubli`);
-                if (spellsDone.added) rappels.push(`📖 ${spPlural(spellsDone.added, 'sort inscrit', 'sorts inscrits')} au grimoire`);
+                if (spellsDone.removed) rappels.push(`« ${spellsDone.removed} » rendu à l’oubli`);
+                if (spellsDone.added) rappels.push(`${spPlural(spellsDone.added, 'sort inscrit', 'sorts inscrits')} au grimoire`);
 
                 const manque = [];
                 if (m0) manque.push(spPlural(m0, 'sort mineur', 'sorts mineurs'));
@@ -5050,8 +5063,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Le grimoire s'ouvre au rang utile : celui qui manque, sinon
                 // celui qui vient de se débloquer.
                 if (manque.length) {
-                    rappels.push(`📖 Il manque encore ${manque.join(' et ')}`);
-                    spellsFx = { label: `📖 Choisir mes sorts (${m0 + mN})`, rank: m0 ? 0 : plan.spells.rank };
+                    rappels.push(`Il manque encore ${manque.join(' et ')}`);
+                    spellsFx = { label: `Choisir mes sorts (${m0 + mN})`, rank: m0 ? 0 : plan.spells.rank };
                 } else if (!spellsDone.added) {
                     spellsFx = { label: '📖 Ouvrir le grimoire',
                                  rank: plan.spells.newRank || plan.spells.rank };
@@ -5114,10 +5127,13 @@ document.addEventListener('DOMContentLoaded', () => {
         function addFeaturesAsTraits(list, level) {
             let added = 0;
             list.forEach(f => {
-                if (traits.some(t => t.name === f.name && (t.level || 0) === level)) return;
+                const desc = Array.isArray(f.text) ? f.text.join('\n\n') : (f.text || '');
+                // Une aptitude qui s'améliore (Inspiration bardique…) revient plusieurs fois
+                // dans les règles avec le même texte : une seule ligne suffit sur la fiche.
+                if (traits.some(t => t.name === f.name && ((t.level || 0) === level || (t.desc || '') === desc))) return;
                 traits.push({
                     name: f.name, type: 'class', level: level,
-                    desc: Array.isArray(f.text) ? f.text.join('\n\n') : (f.text || ''),
+                    desc,
                     pinned: false
                 });
                 added++;
@@ -5339,7 +5355,7 @@ document.addEventListener('DOMContentLoaded', () => {
         function showLevelUpFx(info) {
             document.getElementById('levelup-fx')?.remove();
             const ov = document.createElement('div');
-            ov.id = 'levelup-fx'; ov.className = 'no-print';
+            ov.id = 'levelup-fx'; ov.className = 'no-print bb';
             ov.setAttribute('role', 'dialog');
             ov.setAttribute('aria-label', 'Montée de niveau ' + info.level);
 
@@ -5350,30 +5366,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const stats = [
                 `<span class="lvfx-stat">Maîtrise +${escAb(info.prof)}</span>`,
-                info.hitDice ? `<span class="lvfx-stat">Dés de vie ${escAb(info.hitDice)}</span>` : '',
-                `<span class="lvfx-stat">Niveau ${info.level}</span>`
+                info.hitDice ? `<span class="lvfx-stat">Dés de vie ${escAb(info.hitDice)}</span>` : ''
             ].join('');
 
             // Aptitudes gagnées : lues dans la table de progression de la classe
             // (SRD ou perso). Sans elles, la carte se contente des rappels.
             const gained = info.gained || [];
             const gainedHtml = gained.length
-                ? `<div class="lvfx-gained"><div class="lvfx-gained-head">Tu gagnes</div>`
+                ? `<div class="lvfx-gained"><div class="bb-soustitre">Tu gagnes</div>`
                   + gained.map(f => `<span class="lvfx-feat">${escAb(f.name)}`
                       + `${f.subclass ? ` <i>(${escAb(f.from)})</i>` : ''}</span>`).join('')
-                  + (info.onAdd ? `<button type="button" class="lvfx-add">📜 Ajouter à ma fiche</button>` : '')
+                  + (info.onAdd ? `<button type="button" class="lvfx-add bb-btn">Ajouter à ma fiche</button>` : '')
                   + `</div>`
                 : '';
 
-            ov.innerHTML = embers + `<div class="lvfx-card">
-                <div class="lvfx-kicker">Niveau supérieur</div>
-                <div class="lvfx-number">${info.level}</div>
+            ov.innerHTML = embers + `<div class="lvfx-card bb-cadre bb-fenetre">
+                <div class="bb-titre">Niveau supérieur</div>
+                <div class="lvfx-number bb-rond">${info.level}</div>
                 ${info.className ? `<div class="lvfx-class">${escAb(info.className)}</div>` : ''}
                 <div class="lvfx-stats">${stats}</div>
                 ${gainedHtml}
                 <ul class="lvfx-todo">${info.todo.map(t => `<li>${escAb(t)}</li>`).join('')}</ul>
-                ${info.spells ? `<button type="button" class="lvfx-close lvfx-grim">${escAb(info.spells.label)}</button>` : ''}
-                <button type="button" class="lvfx-close${info.spells ? ' lvfx-secondary' : ''}">Continuer l’aventure</button>
+                ${info.spells ? `<button type="button" class="lvfx-close lvfx-grim bb-btn bb-btn-plein">${escAb(info.spells.label)}</button>` : ''}
+                <button type="button" class="lvfx-close ${info.spells ? 'bb-lien' : 'bb-btn bb-btn-plein'}">Continuer l’aventure</button>
             </div>`;
 
             const close = () => {

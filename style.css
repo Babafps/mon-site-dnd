@@ -3325,77 +3325,43 @@ body.theme-dark .home-sort { background: #2a2118; }
     border-color: var(--accent-color) !important;
 }
 
-/* --- Célébration plein écran --- */
+/* --- Célébration plein écran : cadre, boutons et couleurs du modèle commun --- */
 #levelup-fx {
-    position: fixed; inset: 0; z-index: 9000;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 45%, rgba(80,50,10,0.55), rgba(10,6,3,0.9) 70%);
-    backdrop-filter: blur(2px);
-    animation: fadeIn .35s ease;
-    cursor: pointer; padding: 20px;
+    position: fixed; inset: 0; z-index: 9000; padding: 16px; overflow-y: auto;
+    display: flex; background: rgba(12,8,5,.78); animation: fadeIn .3s ease; cursor: pointer;
 }
 #levelup-fx.is-closing { animation: fadeIn .3s ease reverse; }
-
+body:has(#levelup-fx) #pj-resume { display: none; }
 .lvfx-card {
-    position: relative; text-align: center; max-width: 460px; width: 100%;
-    padding: 26px 22px 20px;
-    animation: lvfxRise .55s cubic-bezier(0.2, 0.9, 0.25, 1.4) backwards;
+    margin: auto; width: 100%; max-width: 30rem; padding: 2rem 2.2rem 1.8rem; cursor: default;
+    display: flex; flex-direction: column; align-items: center; gap: .7rem; text-align: center;
+    animation: lvfxRise .4s ease-out backwards;
 }
 @keyframes lvfxRise {
-    from { opacity: 0; transform: translateY(26px) scale(0.88); }
+    from { opacity: 0; transform: translateY(26px); }
     to   { opacity: 1; transform: none; }
 }
-
-.lvfx-kicker {
-    font-family: 'Cinzel', serif; font-size: 0.82rem; letter-spacing: 0.42em;
-    text-transform: uppercase; color: var(--accent-color); opacity: 0.85;
-    margin-bottom: 2px; text-indent: 0.42em;
-}
 .lvfx-number {
-    font-family: 'Cinzel', serif; font-weight: bold;
-    font-size: clamp(4.2rem, 22vw, 7rem); line-height: 1;
-    background: linear-gradient(175deg, #fff3c4 5%, #e8c25a 40%, #b8862a 75%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 22px rgba(196,155,53,0.55));
-    animation: lvfxPop .7s cubic-bezier(0.2, 0.9, 0.25, 1.5) backwards .1s;
+    width: 8rem; height: 8rem; display: grid; place-items: center;
+    font: 400 4.6rem/1 var(--bb-capitales); color: var(--or);
+    animation: lvfxPop .6s cubic-bezier(0.2, 0.9, 0.25, 1.5) backwards .1s;
 }
 @keyframes lvfxPop {
     from { opacity: 0; transform: scale(0.4) rotate(-6deg); }
     60%  { transform: scale(1.12) rotate(1deg); }
     to   { opacity: 1; transform: none; }
 }
-.lvfx-class {
-    font-family: 'Lora', serif; font-size: 0.95rem; color: #f0e2c0;
-    margin-top: -2px; margin-bottom: 16px;
-}
-.lvfx-stats {
-    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
-}
-.lvfx-stat {
-    background: rgba(196,155,53,0.14); border: 1px solid rgba(196,155,53,0.4);
-    border-radius: 20px; padding: 5px 14px;
-    font-family: 'Cinzel', serif; font-size: 0.82rem; color: #f4e6c4;
-    animation: lvfxRise .5s ease backwards;
-}
-.lvfx-stat:nth-child(1) { animation-delay: .30s; }
-.lvfx-stat:nth-child(2) { animation-delay: .38s; }
-.lvfx-stat:nth-child(3) { animation-delay: .46s; }
-
-.lvfx-todo {
-    text-align: left; display: inline-block; margin: 0 auto 18px;
-    font-family: 'Lora', serif; font-size: 0.86rem; color: #e4d6b8;
-    list-style: none; padding: 0;
-    animation: lvfxRise .5s ease backwards .55s;
-}
-.lvfx-todo li { margin: 5px 0; padding-left: 4px; }
-.lvfx-close {
-    background: linear-gradient(160deg, #e8c25a, #b8862a); color: #2a1c08;
-    border: none; border-radius: 10px; padding: 10px 30px; cursor: pointer;
-    font-family: 'Cinzel', serif; font-weight: bold; font-size: 0.95rem;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-    animation: lvfxRise .5s ease backwards .65s;
-}
-.lvfx-close:hover { filter: brightness(1.1); }
+.lvfx-class { font: 400 1.35rem/1.2 var(--bb-capitales); }
+.lvfx-stats { font-style: italic; }
+.lvfx-stat + .lvfx-stat::before { content: ' · '; }
+.lvfx-gained { width: 100%; padding-top: .7rem; border-top: 1px dashed var(--trait); }
+.lvfx-feat { display: block; font: 400 1.15rem/1.35 var(--bb-capitales); }
+.lvfx-feat i { font: italic 1rem var(--bb-texte); }
+#levelup-fx .lvfx-add { margin: .6rem auto 0; }
+.lvfx-todo { width: 100%; margin: 0; padding: .7rem 0 0; border-top: 1px dashed var(--trait); list-style: none; text-align: left; }
+.lvfx-todo:empty { display: none; }
+.lvfx-todo li { padding: .15rem 0 .15rem 1.1rem; text-indent: -1.1rem; }
+.lvfx-todo li::before { content: '– '; color: var(--or); }
 
 /* Braises qui montent — réutilise l'idée des effets de table existants */
 .lvfx-ember {
@@ -3410,222 +3376,10 @@ body.theme-dark .home-sort { background: #2a2118; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lvfx-card, .lvfx-number, .lvfx-stat, .lvfx-todo, .lvfx-close { animation: none !important; }
+    .lvfx-card, .lvfx-number { animation: none !important; }
     .lvfx-ember { display: none; }
     .level-group.is-levelling input { animation: none; }
 }
-
-/* ============================================================
-   Registre de progression — la montée de niveau en double page
-
-   Même métaphore que le grimoire : un livre ouvert. Page de gauche
-   fixe (le niveau, le fil des étapes, ce qu'on gagne), page de droite
-   défilante (l'étape courante, et elle seule). UN SEUL défilement.
-
-   Il n'y a plus de mode « récapitulatif » / « choisir » : tout est
-   actionnable en permanence. Ce qui bloque n'est pas un bandeau rouge
-   mais un ⚠ sur l'étape et un « Terminer » grisé.
-
-   Tout passe par les jetons du thème : lisible en clair comme en
-   sombre, aucun bouton blanc.
-   ============================================================ */
-
-.lvup-book {
-    display: grid;
-    grid-template-columns: 296px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "left right" "foot foot";
-    width: 100%; max-width: 960px; max-height: 90vh;
-    background: var(--surface-1);
-    color: var(--text-color);
-    border: 1px solid var(--accent-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg), var(--glow-gold);
-    overflow: hidden;
-    animation: lvfxRise .45s cubic-bezier(0.2, 0.9, 0.25, 1.35) backwards;
-}
-
-/* --- Page de gauche : ce qui ne bouge pas --- */
-.lvup-page-l {
-    grid-area: left;
-    display: flex; flex-direction: column; gap: 4px;
-    padding: 16px 16px 14px;
-    overflow-y: auto;
-    background: linear-gradient(150deg, rgba(196,155,53,0.10), transparent 70%), var(--panel-1);
-    /* la reliure : une ombre douce, comme la gouttière du grimoire */
-    box-shadow: inset -14px 0 18px -16px rgba(0,0,0,0.55);
-    border-right: 1px solid var(--soft-border);
-}
-.lvup-sub { font-family: 'Lora', serif; font-size: 0.85rem; opacity: 0.85; }
-.lvup-rule {
-    text-align: center; color: var(--accent-color); opacity: 0.55;
-    font-size: 0.8rem; margin: 8px 0 6px; line-height: 1;
-}
-
-/* --- Le fil des étapes --- */
-.lvup-step {
-    display: flex; align-items: center; gap: 8px; width: 100%;
-    padding: 7px 9px; border-radius: var(--radius-sm);
-    border: 1px solid transparent; background: transparent; cursor: pointer;
-    color: var(--text-color); text-align: left;
-    font-family: 'Cinzel', serif; font-size: 0.76rem;
-    font-variant: small-caps; letter-spacing: 0.06em;
-    transition: var(--transition-smooth);
-}
-.lvup-step-mark { flex: 0 0 auto; width: 1em; text-align: center; opacity: 0.55; }
-.lvup-step-name { flex: 1 1 auto; min-width: 0; opacity: 0.7; }
-
-/* --- Ce que tu gagnes : le récapitulatif vivant --- */
-.lvup-gains-fold > summary { cursor: pointer; list-style: none; }
-
-/* --- Page de droite : l'étape courante, seule --- */
-.lvup-step-note {
-    font-family: 'Lora', serif; font-size: 0.79rem; line-height: 1.5;
-    opacity: 0.78; margin: 0 0 4px;
-}
-.lvup-lic { font-size: 0.72rem; opacity: 0.62; margin-top: 6px; }
-
-/* --- Une ligne de gain --- */
-.lvup-ck { accent-color: var(--accent-color); cursor: pointer; transform: scale(1.15); }
-label.lvup-txt { cursor: pointer; }
-.lvup-src { font-size: 0.74rem; font-style: italic; opacity: 0.75; font-weight: normal; }
-.lvup-perso {
-    font-family: 'Lora', serif; font-size: 0.66rem; font-style: italic;
-    padding: 1px 5px; border-radius: 999px; opacity: 0.9;
-    background: rgba(196,155,53,0.2); border: 1px solid rgba(196,155,53,0.4);
-}
-.lvup-feat > summary {
-    cursor: pointer; color: var(--primary-color);
-    font-size: 0.75rem; opacity: 0.9; width: fit-content;
-}
-.lvup-ctl select, .lvup-ctl input {
-    font-family: 'Lora', serif; font-size: 0.75rem; padding: 3px 5px;
-    border-radius: 6px; border: 1px solid var(--soft-border);
-    background: var(--widget-bg); color: var(--text-color);
-}
-
-/* --- Cartes : sous-classes et options d'aptitude --- */
-.lvup-card {
-    display: flex; flex-direction: column; gap: 5px; text-align: left;
-    padding: 11px 12px; border-radius: var(--radius-sm); cursor: pointer;
-    border: 1px solid var(--soft-border); background: var(--panel-1);
-    color: var(--text-color); transition: var(--transition-smooth);
-}
-.lvup-card-text {
-    font-family: 'Lora', serif; font-size: 0.76rem; line-height: 1.45; opacity: 0.82;
-}
-.lvup-card-more-head {
-    font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 0.14em;
-    text-transform: uppercase; opacity: 0.7;
-}
-.lvup-card-feat { font-family: 'Lora', serif; font-size: 0.73rem; opacity: 0.85; }
-
-/* --- Amélioration de caractéristique --- */
-
-/* ===== Etape « Classe » : qui monte ? ===== */
-.lvup-cl-opt { display: block; position: relative; cursor: pointer; }
-.lvup-cl-carte {
-    display: flex; flex-direction: column; gap: 2px; padding: 11px 14px;
-    border: 1px solid var(--soft-border); border-radius: 10px;
-    background: rgba(255,255,255,0.4);
-    transition: border-color .15s ease, background .15s ease;
-}
-@media (prefers-reduced-motion: reduce) { .lvup-cl-carte { transition: none !important; } }
-.lvup-asi-modes label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.lvup-asi-modes input { accent-color: var(--accent-color); cursor: pointer; }
-.lvup-feat-pick input, .lvup-feat-pick textarea {
-    width: 100%; font-family: 'Lora', serif; font-size: 0.8rem;
-    padding: 6px 8px; border-radius: 6px;
-    border: 1px solid var(--soft-border);
-    background: var(--widget-bg); color: var(--text-color);
-}
-.lvup-feat-note {
-    margin-top: 5px; font-family: 'Lora', serif; font-size: 0.72rem;
-    opacity: 0.7; line-height: 1.35;
-}
-
-/* --- Sorts : des tuiles qu'on peut LIRE avant de les prendre --- */
-.lvup-sp-tab {
-    font-family: 'Cinzel', serif; font-size: 0.72rem;
-    padding: 4px 11px; border-radius: 999px; cursor: pointer;
-    border: 1px solid var(--soft-border);
-    background: var(--widget-bg); color: var(--text-color);
-    transition: var(--transition-smooth);
-}
-.lvup-tile {
-    display: flex; flex-direction: column; gap: 3px; text-align: left;
-    padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer;
-    border: 1px solid var(--soft-border); background: var(--panel-1);
-    color: var(--text-color); transition: var(--transition-smooth);
-}
-.lvup-tile-top, .lvup-tile-bot {
-    display: flex; align-items: center; gap: 5px; justify-content: space-between;
-    font-family: 'Lora', serif; font-size: 0.68rem; opacity: 0.7;
-}
-.lvup-tile-m {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 15px; height: 15px; border-radius: 50%;
-    background: rgba(196,155,53,0.25); border: 1px solid rgba(196,155,53,0.45);
-    font-family: 'Cinzel', serif; font-size: 0.6rem; font-weight: 700; opacity: 0.95;
-}
-.lvup-sp-empty {
-    grid-column: 1 / -1; padding: 14px; text-align: center; opacity: 0.7;
-    font-family: 'Lora', serif; font-size: 0.79rem;
-}
-.lvup-sp-read {
-    padding: 12px 14px; border-radius: var(--radius-sm);
-    border: 1px solid var(--accent-color); background: var(--panel-1);
-    box-shadow: var(--glow-gold);
-}
-.lvup-read-sub { font-family: 'Lora', serif; font-size: 0.74rem; font-style: italic; opacity: 0.7; }
-.lvup-read-known { font-family: 'Lora', serif; font-size: 0.74rem; font-style: italic; opacity: 0.7; }
-.lvup-read-body .rw-link { pointer-events: none; text-decoration: none; color: inherit; }
-.lvup-sp-swap label, .lvup-sp-later {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    font-family: 'Lora', serif; font-size: 0.78rem;
-}
-.lvup-sp-swap input, .lvup-sp-later input { accent-color: var(--accent-color); cursor: pointer; }
-.lvup-sp-later { opacity: 0.75; }
-
-/* --- Pied, à cheval sur les deux pages --- */
-.lvup-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 600;
-    padding: 9px 16px; border-radius: var(--radius-sm); cursor: pointer;
-    border: 1px solid transparent; transition: var(--transition-smooth);
-}
-.lvup-btn-main {
-    background: linear-gradient(160deg, #e8c25a, #b8862a); color: #2a1c08;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.28);
-}
-.lvup-btn-ghost {
-    background: transparent; color: var(--text-color);
-    border-color: var(--soft-border); opacity: 0.85;
-}
-
-/* --- Écran étroit : une seule page --- */
-@media (max-width: 720px) {
-    .lvup-page-l {
-        flex-direction: row; align-items: center; gap: 10px;
-        overflow-x: auto; overflow-y: hidden; padding: 10px 12px;
-        border-right: none; border-bottom: 1px solid var(--soft-border);
-        box-shadow: inset 0 -14px 18px -16px rgba(0,0,0,0.55);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .lvup-card, .lvup-tile { transition: none; }
-}
-
-/* Célébration : quand des sorts restent à choisir, « Continuer l'aventure »
-   passe au second plan derrière le bouton qui ouvre le grimoire. */
-.lvfx-close.lvfx-secondary {
-    background: transparent; color: #e4d6b8;
-    border: 1px solid rgba(196,155,53,0.5);
-    box-shadow: none; margin-top: 8px; display: block;
-    margin-left: auto; margin-right: auto;
-    animation-delay: .72s;
-}
-.lvfx-close.lvfx-secondary:hover { background: rgba(196,155,53,0.16); filter: none; }
 
 /* ---------- Fiche détaillée d'une règle SRD ---------- */
 .rw-h { font-family: 'Cinzel', serif; font-size: 0.92rem; color: var(--primary-color); margin: 14px 0 6px; }
@@ -3870,29 +3624,6 @@ body.theme-dark .hb-note,
 body.theme-dark .hb-table .hb-auto { color: #b6a484; }
 body.theme-dark .hb-named-row,
 body.theme-dark .hb-chip { background: rgba(255,255,255,0.05); border-color: rgba(196,155,53,0.22); }
-
-/* Montée de niveau : aptitudes réellement gagnées (lues dans levels[]). */
-.lvfx-gained {
-    margin: 10px auto 4px; max-width: 30ch; display: flex;
-    flex-wrap: wrap; gap: 6px; justify-content: center;
-}
-.lvfx-gained-head {
-    flex: 1 1 100%; font-family: 'Cinzel', serif; font-size: 0.72rem;
-    letter-spacing: .08em; text-transform: uppercase; color: var(--accent-color);
-}
-.lvfx-feat {
-    padding: 4px 11px; border-radius: 20px; font-size: 0.82rem;
-    background: rgba(196,155,53,0.18); border: 1px solid rgba(196,155,53,0.5);
-}
-.lvfx-feat i { font-size: 0.72rem; opacity: 0.8; }
-.lvfx-add {
-    flex: 1 1 100%; margin-top: 6px; padding: 7px 12px; border-radius: 9px;
-    cursor: pointer; font-family: 'Lora', serif; font-size: 0.82rem;
-    border: 1px solid rgba(196,155,53,0.5); background: rgba(255,255,255,0.08);
-    color: inherit;
-}
-.lvfx-add:hover:not(:disabled) { background: rgba(196,155,53,0.22); }
-.lvfx-add:disabled { opacity: 0.6; cursor: default; }
 
 /* =====================================================
    Armes & sac à dos — objets magiques, charges, jets d'attaque

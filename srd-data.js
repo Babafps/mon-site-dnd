@@ -361,7 +361,7 @@
         const srd = d.entries || d.sections || [];
         if (cat === 'rules') return srd;
         const mine = HB_MAIN.filter(t => t.cat === cat)
-            .flatMap(t => (hbAll()[t.id] || []).map(e => Object.assign({}, e, { source: 'perso' })));
+            .flatMap(t => (hbAll()[t.id] || []).map(e => withHbChildren(cat, Object.assign({}, e, { source: 'perso' }))));
         return srd.map(e => withHbChildren(cat, e)).concat(mine);
     }
 
@@ -443,7 +443,9 @@
         // puis celles qui portent simplement `level` — une classe perso peut
         // n'avoir que ça.
         (row ? row.features || [] : []).forEach((id, i) => {
-            const f = byId.get(id);
+            // Deux aptitudes maison du même nom partagent leur identifiant : celle du
+            // niveau demandé passe d'abord.
+            const f = (cls.features || []).find(x => x.id === id && Number(x.level) === lv) || byId.get(id);
             const label = (row.feature_labels || [])[i] || (f && f.name) || id;
             if (seen.has(label)) return;
             seen.add(label);
@@ -483,12 +485,16 @@
         const max = (maxRank == null) ? 9 : Number(maxRank);
         let list;
         try { list = await category('spells'); } catch (e) { return []; }
+        // Un sort maison range souvent la classe par son NOM (« Magicien »), les règles
+        // par son identifiant (« wizard ») : on accepte les deux.
+        let nom = '';
+        try { nom = fold(((await category('classes')).find(c => c.id === classId) || {}).name || ''); } catch (e) {}
         return list
             .filter(s => {
                 if ((Number(s.level) || 0) > max) return false;
                 const cl = s.classes;
                 if (!Array.isArray(cl) || !cl.length) return s.source === 'perso';
-                return cl.includes(classId);
+                return cl.some(x => x === classId || (!!nom && fold(x) === nom));
             })
             .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0)
                          || String(a.name || '').localeCompare(String(b.name || ''), 'fr'));
