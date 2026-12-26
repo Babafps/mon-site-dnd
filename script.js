@@ -10048,14 +10048,14 @@ document.addEventListener('DOMContentLoaded', () => {
         initiativePrete = true;
         updateInitiative();
         if(document.getElementById('btn-export-pdf')) document.getElementById('btn-export-pdf').addEventListener('click', async () => {
-            // Fiche officielle remplie (print-sheet.js). La fenêtre demande d'abord
-            // l'écriture (manuscrit ou imprimé) : y renoncer n'imprime rien.
+            // La fiche dessinée (print-sheet.js). La fenêtre montre un aperçu et demande
+            // ce qu'on veut sur le papier : y renoncer n'imprime rien.
             // Repli = impression classique du site (hors-ligne / erreur).
             if (window.PrintSheet) {
                 try {
                     const ok = window.PrintSheet.demander ? await window.PrintSheet.demander() : await window.PrintSheet.print();
                     if (ok !== false) return;
-                } catch (e) { console.warn('Impression fiche officielle KO, repli :', e); }
+                } catch (e) { console.warn('[impression] repli sur la page du site', e); }
             }
             applyLayout(null, { forceDesktop: true }); window.print();
             if (isMobileView()) applyLayout();

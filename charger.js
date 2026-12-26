@@ -41,7 +41,6 @@
         confort: { js: ['confort.js'] },
         coffre: { js: ['coffre.js'] },
         seance: { js: ['seance.js'] },
-        'impression-suite': { js: ['impression-suite.js'] },
         trophees: { js: ['trophees.js'], apres: ['secrets'] },
         // LOT 10 — sortis du premier chargement
         // (les styles de carte se gagnent par exploits : le registre d'abord)
@@ -50,7 +49,7 @@
         'contenu-perso': { js: ['regles-icones.js', 'coller-texte.js', 'coller-contenu.js', 'packs.js', 'homebrew.js'], css: ['style-regles.css', 'style-contenu-perso.css'] },
         createur: { js: ['createur-objet.js'], css: ['style-createur.css'] },
         'export-import': { js: ['sheet-io.js'], css: ['style-export-import.css'] },
-        impression: { js: ['fiche-layout.js', 'print-sheet.js'] },
+        impression: { js: ['fiche-dessin.js', 'print-sheet.js'] },
         'cartes-sorts': { js: ['cartes-sorts.js'], apres: ['impression'] },
         legal: { js: ['legal.js'], css: ['style-legal.css'] },
         vitrine: { js: ['vitrine.js'] },

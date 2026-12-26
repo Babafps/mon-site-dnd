@@ -1,0 +1,53 @@
+/* =====================================================
+   style-fiche.css — la fiche sur le papier (dessinée par fiche-dessin.js)
+   Vit dans son propre cadre, à part du site : rien d'ici ne touche les écrans.
+   Mesures en millimètres. L'aperçu la réduit ; l'impression garde la vraie taille.
+   ===================================================== */
+@font-face { font-family: 'Chiffres'; src: local('Times New Roman'), local('Liberation Serif'); unicode-range: U+002B, U+0030-0039; }
+:root { --encre: #231b14; --gris: #75695b; --main: #22315f; --papier: #fff;
+    --sc: 'Chiffres', 'IM Fell English SC', Georgia, serif; --texte: 'Chiffres', 'IM Fell English', Georgia, serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #cfc4b0; color: var(--encre); font-family: var(--texte); }
+#pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8mm; padding: 8mm 4mm; }
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: var(--papier); box-shadow: 0 2px 14px rgba(35,27,20,.3); }
+.page > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+svg text { fill: var(--encre); font-family: var(--texte); }
+svg .sc { font-family: var(--sc); }
+svg .pale { fill: var(--gris); }
+
+/* Ce que le joueur écrit */
+.champ { position: absolute; display: flex; align-items: flex-end; overflow: hidden; color: var(--main); font-family: 'Caveat', 'Segoe Print', cursive; font-weight: 500; line-height: 1; white-space: nowrap; }
+.champ.milieu { justify-content: center; align-items: center; text-align: center; }
+.champ.lignes { display: block; white-space: pre-line; }
+.imprime { --main: #231b14; }
+.imprime .champ { color: var(--encre); font-family: var(--texte); }
+
+.imprime .champ.milieu { padding-top: .8mm; }
+
+/* Les feuilles en plus : un seul long texte sur deux colonnes ; chaque page en montre un morceau. */
+.suite { position: absolute; left: 13mm; top: 17mm; width: 184mm; height: 266mm; overflow: hidden; }
+.flot { width: 184mm; height: 266mm; columns: 2; column-gap: 8mm; column-fill: auto; font-size: 3.7mm; line-height: 1.28; }
+.flot h3 { margin: 0 0 2mm; padding-top: 1mm; border-bottom: .3mm solid var(--encre); font: 400 5.2mm/1.2 var(--sc); break-after: avoid; }
+.flot article + h3 { margin-top: 4mm; }
+.flot article { margin: 0 0 3mm; }
+.flot h4 { margin: 0; font: 700 5.6mm/1.1 'Caveat', 'Segoe Print', cursive; color: var(--main); break-after: avoid; }
+.imprime .flot h4 { font: 400 4.4mm/1.2 var(--sc); color: var(--encre); }
+.flot p { margin: .4mm 0 0; white-space: pre-line; orphans: 2; widows: 2; }
+.flot .meta { color: var(--gris); font-style: italic; break-after: avoid; }
+.flot .usages { display: flex; align-items: center; flex-wrap: wrap; gap: .8mm; break-after: avoid; }
+.flot .usages svg { width: 3.4mm; height: 3.4mm; }
+.flot .usages i { margin-left: 1mm; color: var(--gris); }
+.flot .objet { display: flex; gap: 2mm; margin: 0; padding: 1.1mm 0 .6mm; border-bottom: .16mm solid #9d9488; break-inside: avoid; }
+.flot .objet b { flex: 0 0 8mm; text-align: center; font: 500 4.9mm/1.1 'Caveat', cursive; color: var(--main); }
+.flot .objet h4 { font-weight: 500; font-size: 4.9mm; }
+.flot .objet.vide { height: 7.4mm; }
+.flot .main { font: 500 4.9mm/5.9mm 'Caveat', 'Segoe Print', cursive; color: var(--main); }
+.imprime .flot .main, .imprime .flot .objet b { font: 3.7mm/1.4 var(--texte); color: var(--encre); }
+
+@page { size: A4; margin: 0; }
+@media print {
+    body { background: none; }
+    #pages { display: block; padding: 0; }
+    .page { box-shadow: none; break-after: page; zoom: 1 !important; }
+    .page:last-child { break-after: auto; }
+}

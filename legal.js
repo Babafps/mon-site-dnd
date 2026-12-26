@@ -92,8 +92,8 @@
                    + '(fonts/OFL.txt).' },
                 { p: 'La police Caveat, qui prête son écriture manuscrite à la fiche imprimée, est '
                    + 'distribuée sous licence SIL Open Font License 1.1 — Copyright 2014 The Caveat Project '
-                   + 'Authors (https://github.com/googlefonts/caveat). Le texte complet de la licence '
-                   + 'accompagne les fichiers de la police (fonts/Caveat-OFL.txt).' },
+                   + 'Authors (https://github.com/googlefonts/caveat). Elle est servie par Google Fonts, '
+                   + 'comme les autres polices du site.' },
 
                 { h: 'Contenu signalé' },
                 { p: 'Pour signaler un contenu illicite ou une atteinte à vos droits, écrivez à '

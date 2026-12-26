@@ -1,83 +1,36 @@
 /* ============================================================
-   IMPRESSION DE LA FICHE DE PERSONNAGE (2024 FR)
+   print-sheet.js — imprimer la fiche de personnage
    ------------------------------------------------------------
-   Dessine les 2 pages de la fiche officielle (images pré-rendues
-   fiche-p1.png / fiche-p2.png) sur canvas, surimprime les valeurs
-   du personnage ACTIF aux positions des champs (fiche-layout.js,
-   généré depuis le PDF AcroForm d'origine), puis imprime.
-   100 % local, aucun CDN. Expose window.PrintSheet.
+   Rassemble les données du personnage ouvert, demande ce qu'on veut
+   sur le papier (avec un aperçu), puis imprime. Le dessin lui-même est
+   dans fiche-dessin.js, son style dans style-fiche.css.
 
-   LOT 7.1 :
-   · deux écritures au choix — « manuscrit » (la police Caveat, servie
-     depuis fonts/ sous licence OFL, encre bleue) ou « imprimé »
-     (caractères d'imprimerie, encre noire). Le choix est retenu sur
-     l'appareil ;
-   · les pages 1 et 2 gardent leur mise en page et leurs données :
-     collect() ne change pas. Le dessin note seulement les champs qui
-     débordent. Quand le sac, les traits ou l'histoire ne tiennent plus
-     lisiblement, que des notes n'ont aucune case, ou que des sorts sont
-     restés hors de la table de la page 2, des pages de suite s'ajoutent
-     (impression-suite.js, chargé à la demande) ;
-   · cadre() prête l'iframe d'impression aux autres modules (cartes de
-     sorts : cartes-sorts.js).
+     PrintSheet.demander()      la fenêtre, puis l'impression (null : annulé)
+     PrintSheet.print(reglages) imprime tout de suite
+     PrintSheet.preparer(r)     dessine sans lancer l'imprimante
+     PrintSheet.cadre(titre, css) l'iframe d'impression (cartes-sorts.js)
+
+   Réglages : { contenu: 'remplie' | 'vierge', ecriture: 'manuscrit' | 'imprime',
+     jeu: 'crayon' | 'actuel', edition: '5e' | '5.5e' (fiche vierge seulement),
+     feuilles: ['sorts', 'capacites', 'equipement', 'histoire', 'carnet'] }
    ============================================================ */
 (function () {
     'use strict';
 
-    const PAGES = ['fiche-p1.png', 'fiche-p2.png'];
-    // « Caveat BnB » : un nom propre au site, pour qu'un Caveat installé sur
-    // l'appareil ne vienne pas s'y substituer. Les polices système suivent en repli.
-    const POLICE_MANUSCRITE = 'Caveat BnB';
-    const FICHIERS_POLICE = [['fonts/Caveat-Regular.woff2', '400'], ['fonts/Caveat-Bold.woff2', '700']];
-    const ECRITURES = {
-        // Caveat est étroite : à taille égale elle paraît plus petite, on lui donne 12 % de plus.
-        manuscrit: { encre: '#1c2f7a', police: '"' + POLICE_MANUSCRITE + '","Segoe Print","Bradley Hand","Comic Sans MS",cursive', grossir: 1.12 },
-        imprime:   { encre: '#1d1d1f', police: 'Arial,"Helvetica Neue",Helvetica,sans-serif', grossir: 1 }
-    };
-    const CLE_ECRITURE = 'dnd-impression-ecriture';        // réglage de l'appareil
-    let ecriture = ECRITURES.manuscrit;                      // celle du dessin en cours
+    const CLE = 'dnd-impression-reglages';                 // réglages de l'appareil
+    const POLICES = 'https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap';
+    const FEUILLES = [
+        ['sorts', 'Mes sorts', 'chaque sort avec sa description'],
+        ['capacites', 'Mes capacités', 'capacités, traits et dons expliqués'],
+        ['equipement', 'Mon équipement', 'tout le sac, avec des lignes libres'],
+        ['histoire', 'Mon histoire', 'apparence et passé en entier'],
+        ['carnet', 'Mon carnet', 'notes, quêtes, personnages et lieux']
+    ];
 
     const esc = (s) => String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const adresse = (f) => { try { return new URL(f, document.baseURI).href; } catch (e) { return f; } };
-
-    function ecritureRetenue() {
-        try { const v = localStorage.getItem(CLE_ECRITURE); return ECRITURES[v] ? v : 'manuscrit'; } catch (e) { return 'manuscrit'; }
-    }
-    function retenirEcriture(v) { try { if (ECRITURES[v]) localStorage.setItem(CLE_ECRITURE, v); } catch (e) {} }
-
-    // Le canvas n'attend pas les polices : Caveat est chargée avant le premier dessin.
-    let policePrete = null;
-    function chargerPolice() {
-        if (policePrete) return policePrete;
-        policePrete = (async () => {
-            if (typeof FontFace !== 'function' || !document.fonts) return false;
-            try {
-                const faces = FICHIERS_POLICE.map(([f, poids]) =>
-                    new FontFace(POLICE_MANUSCRITE, 'url("' + adresse(f) + '") format("woff2")', { weight: poids, style: 'normal' }));
-                await Promise.all(faces.map(x => x.load()));
-                faces.forEach(x => document.fonts.add(x));
-                return true;
-            } catch (e) {
-                policePrete = null;         // hors ligne : les polices système prennent le relais, on réessaiera
-                return false;
-            }
-        })();
-        return policePrete;
-    }
-
-    let _imgsPromise = null;
-    function loadImages() {
-        if (!_imgsPromise) {
-            _imgsPromise = Promise.all(PAGES.map(src => new Promise((res, rej) => {
-                const im = new Image();
-                im.onload = () => res(im);
-                im.onerror = () => { _imgsPromise = null; rej(new Error('Image de fiche introuvable : ' + src)); };
-                im.src = src;
-            })));
-        }
-        return _imgsPromise;
-    }
+    const net = (v) => String(v == null ? '' : v).trim();
+    const liste = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 
     // ---------- Collecte des données du personnage actif ----------
     const $   = id => document.getElementById(id);
@@ -112,13 +65,42 @@
     const SAVES = { save1: 'save-str', save2: 'save-dex', save3: 'save-con', save4: 'save-int', save5: 'save-wis', save6: 'save-cha' };
     const CBSLOTS = { 1: [11, 12, 13, 14], 2: [21, 22, 23], 3: [31, 32, 33], 4: [41, 42, 43], 5: [51, 52, 53], 6: [61, 62], 7: [71, 72], 8: [81], 9: [91] };
 
-    /** Les sorts de la table de la page 2 (30 lignes : mineurs + préparés ; tout si rien n'est marqué préparé). */
-    function tableDesSorts(spells) {
-        const anyPrepared = spells.some(sp => sp.prepared);
-        return spells
-            .filter(sp => (parseInt(sp.level, 10) || 0) === 0 || !anyPrepared || sp.prepared)
-            .sort((a, b) => ((parseInt(a.level, 10) || 0) - (parseInt(b.level, 10) || 0)) || String(a.name).localeCompare(String(b.name)))
-            .slice(0, 30);
+    /** Une description, sans sa mise en forme : le papier n'en garde que les retours à la ligne. */
+    function texteSimple(brut) {
+        let t = String(brut == null ? '' : brut).replace(/@\[([^\]]*)\]\((?:pnj|lieu):[^)\s]+\)/g, '$1');
+        if (/<\/?[a-z][^>]*>|&[a-z#0-9]+;/i.test(t)) {
+            t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<li[^>]*>/gi, '\n• ').replace(/<\/(p|div|h\d|blockquote|tr|ul|ol)>/gi, '\n').replace(/<\/t[dh]>/gi, '  ');
+            t = new DOMParser().parseFromString(t, 'text/html').body.textContent || '';
+        }
+        return t.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+    }
+
+    function lireSort(sp) {
+        const c = sp.comp && typeof sp.comp === 'object' ? sp.comp : null, res = String(sp.res || '');
+        const temps = net(sp.time), duree = net(sp.duration);
+        return {
+            nom: net(sp.name), niveau: parseInt(sp.level, 10) || 0, prepare: !!sp.prepared,
+            temps: temps.replace(/\s*(\(rituel\)|ou rituel)/i, ''), portee: net(sp.range),
+            duree: duree.replace(/^concentration\s*[,:]?\s*(jusqu.à\s*)?/i, ''), notes: net(sp.notes),
+            conc: /concentration/i.test(duree),
+            rituel: sp.rituel != null ? !!sp.rituel : /\brituel\b/i.test(temps),      // comme le grimoire
+            v: c ? !!c.v : /\bV\b/.test(res), s: c ? !!c.s : /\bS\b/.test(res), m: c ? !!c.m : /\bM\b/.test(res),
+            materiel: c ? net(c.mat) : '', desc: texteSimple(sp.desc)
+        };
+    }
+
+    /** Notes, quêtes, PNJ et lieux : ce que la fiche elle-même n'a pas de case pour dire. */
+    function lireCarnet() {
+        const ATTITUDES = { allie: 'Allié', neutre: 'Neutre', hostile: 'Hostile', inconnu: 'Inconnu' };
+        const groupe = (titre, cle, garder, detail) => ({ titre, fiches: liste(jstore(cle)).filter(garder)
+            .map(x => ({ nom: net(x.title), detail: detail(x).map(net).filter(Boolean).join(' · '), texte: texteSimple(x.body) })).filter(x => x.nom || x.texte) });
+        return [
+            groupe('Notes', 'dnd-quick-notes', () => true, () => []),
+            groupe('Quêtes en cours', 'dnd-quests', q => !q.done, () => []),
+            groupe('Quêtes terminées', 'dnd-quests', q => q.done, () => []),
+            groupe('Personnages rencontrés', 'dnd-npcs', () => true, x => [ATTITUDES[x.attitude], x.faction, x.rencontreLieu]),
+            groupe('Lieux', 'dnd-lieux', () => true, x => [x.region, x.type])
+        ].filter(g => g.fiches.length);
     }
 
     function collect() {
@@ -139,7 +121,7 @@
         F.speed = val('speed'); F.passive = val('passive-perception');
         F['hp-current'] = val('hp-current'); F['hp-max'] = val('hp-max'); F['hp-temp'] = val('hp-temp');
         const hdSize = val('hd-size');
-        F['hd-max'] = val('hd-max') + (hdSize ? ' ' + hdSize : '');
+        F['hd-max'] = val('hd-max') + (hdSize ? ' d' + hdSize.replace(/^d/i, '') : '');
         F['hd-spent'] = val('hd-spent');
         // Jets contre la mort : DS1-3 = succès (rangée haute), DS4-6 = échecs
         ['s1', 's2', 's3'].forEach((k, i) => { C['DS' + (i + 1)] = chk('death-' + k); });
@@ -169,8 +151,12 @@
             F['weapons' + r + '3'] = [a.dmg, a.dmgType].filter(Boolean).join(' ');
             F['weapons' + r + '4'] = [a.notes, a.props, a.range].filter(Boolean).join(' · ');
         });
-        attacks.filter(a => a.reqAttune).slice(0, 3).forEach((a, i) => {
-            F['attun' + (i + 1)] = a.name || ''; C['attunChk' + (i + 1)] = !!a.isAttuned;
+        // Objets à harmoniser : ceux du sac et des attaques, sans doublon, les liés d'abord.
+        const lies = new Map();
+        liste(jstore('dnd-inventory')).filter(it => it.attunement).forEach(it => lies.set(net(it.name), !!it.attuned));
+        attacks.filter(a => a.reqAttune).forEach(a => lies.set(net(a.name), !!a.isAttuned || !!lies.get(net(a.name))));
+        [...lies].filter(([nom]) => nom).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([nom, lie], i) => {
+            F['attun' + (i + 1)] = nom; C['attunChk' + (i + 1)] = lie;
         });
 
         // --- Entraînements & maîtrises (bloc bas-gauche de la page 1) ---
@@ -186,29 +172,35 @@
         // OUTILS : zone texte libre
         F.tools = val2('prof-tools');
 
-        // --- Capacités de classe / traits d'espèce / dons (NOMS seulement) ---
-        const traits = jstore('dnd-traits') || [];
-        const limited = (jstore('dnd-abilities') || []).map(c => c.name).filter(Boolean);
-        const seen = {};
-        const classFeats = traits.filter(t => t.type === 'class').map(t => t.name).concat(limited)
-            .filter(n => { const k = String(n || '').trim().toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; });
-        const half = Math.ceil(classFeats.length / 2);
-        F.features1 = classFeats.slice(0, half).join('\n');
-        F.features2 = classFeats.slice(half).join('\n');
-        F.traits = traits.filter(t => t.type === 'race').map(t => t.name).join('\n');
-        F.feats = traits.filter(t => t.type === 'feat').map(t => t.name).join('\n');
+        // --- Capacités, traits et dons, avec leur description et leurs utilisations ---
+        const plie = (s) => net(s).toLocaleLowerCase('fr');
+        const limitees = new Map(liste(jstore('dnd-abilities')).filter(a => net(a.name)).map(a => [plie(a.name), a]));
+        const REPOS = { short: 'court', short_long: 'court', long: 'long', none: '' };
+        const usages = (a) => a ? { max: parseInt(a.max, 10) || 0, pris: liste(a.used).length, repos: REPOS[a.regenMode || 'long'] || '' } : { max: 0, pris: 0, repos: '' };
+        const TYPES = { class: 'classe', race: 'espece', feat: 'don' };
+        const capacites = [], vus = new Set();
+        liste(jstore('dnd-traits')).forEach(t => {
+            const k = plie(t.name); if (!k || vus.has(k)) return;
+            vus.add(k);
+            capacites.push(Object.assign({ type: TYPES[t.type] || 'classe', nom: net(t.name), desc: texteSimple(t.desc) }, usages(limitees.get(k))));
+        });
+        limitees.forEach((a, k) => { if (!vus.has(k)) capacites.push(Object.assign({ type: 'classe', nom: net(a.name), desc: '' }, usages(a))); });
+        const noms = (type) => capacites.filter(c => c.type === type).map(c => c.nom).join('\n');
+        F.traits = noms('espece'); F.feats = noms('don');
 
-        // --- Équipement, langues, apparence, histoire & personnalité, monnaie (page 2) ---
-        let equipment = (jstore('dnd-inventory') || []).map(it => it.name + (Number(it.qty) > 1 ? ' ×' + it.qty : '')).join('\n');
-        // Les attaques au-delà des 6 lignes de la grille rejoignent l'équipement (page 2)
-        if (attacks.length > 6) {
-            equipment += (equipment ? '\n' : '') + '— Attaques (suite) —\n'
-                + attacks.slice(6).map(a => [a.name, a.bonus, a.dmg].filter(Boolean).join(' · ')).join('\n');
-        }
-        F.equipment = equipment;
+        // --- Équipement ---
+        const objets = liste(jstore('dnd-inventory')).filter(it => net(it.name)).map(it => ({
+            nom: net(it.name), qte: parseInt(it.qty, 10) || 1,
+            desc: [it.attuned ? 'Harmonisé.' : '', texteSimple(it.desc), texteSimple(it.notes)].filter(Boolean).join('\n')
+        }));
+        // La grille des armes a six lignes : les suivantes rejoignent l'équipement.
+        attacks.slice(6).forEach(a => objets.push({ nom: net(a.name), qte: 1, desc: [a.bonus, a.dmg, a.dmgType].map(net).filter(Boolean).join(' ') }));
+        F.equipment = objets.map(o => o.nom + (o.qte > 1 ? ' ×' + o.qte : '')).join('\n');
+
+        // --- Langues, apparence, histoire, monnaie ---
         F.languages = val2('char-languages');
-        F.appearance = val2('char-appearance');
-        F.backstory = val2('char-backstory');
+        F.appearance = texteSimple(val2('char-appearance'));
+        F.backstory = texteSimple(val2('char-backstory'));
         F.cp = val('coin-pc'); F.sp = val('coin-pa'); F.ep = val('coin-pe'); F.gp = val('coin-po'); F.pp = val('coin-pp');
 
         // --- Magie --- (val2 : certains champs sont recalculés/vidés dans le DOM → repli stockage)
@@ -218,151 +210,58 @@
         F['spell-dc'] = val2('spell-save-dc');
         const spellAtk = val2('spell-attack-bonus');
         F['spell-bonus'] = spellAtk === '' ? '' : signed(spellAtk);
-        const slots = jstore('dnd-spell-slots') || [];
-        slots.forEach((s, lvl) => {
-            if (!s || !(s.total > 0)) return;
-            F['slot' + (lvl + 1)] = String(s.total);
-            const used = (s.used || []).filter(Boolean).length;
-            (CBSLOTS[lvl + 1] || []).forEach((cb, i) => { if (i < used) C['cbslot' + cb] = true; });
+        const lanceur = !!F['spell-ability'];
+        if (!lanceur) ['spell-mod', 'spell-dc', 'spell-bonus'].forEach(k => { F[k] = ''; });
+        liste(jstore('dnd-spell-slots')).forEach((s, i) => {
+            if (!(s.total > 0)) return;
+            F['slot' + (i + 1)] = String(s.total);
+            const pris = liste(s.used).length;
+            for (let j = 1; j <= pris; j++) C['cbslot' + (i + 1) + j] = true;
         });
 
-        // --- Table des sorts (30 lignes : mineurs + préparés ; tout si rien n'est marqué préparé) ---
-        const rows = tableDesSorts(jstore('dnd-spells') || []);
-        rows.forEach((sp, i) => {
+        // --- Sorts : la table de la page 2 (30 lignes), et la liste complète pour la feuille en plus ---
+        const tous = liste(jstore('dnd-spells')).filter(sp => net(sp.name)).map(lireSort)
+            .sort((a, b) => (a.niveau - b.niveau) || a.nom.localeCompare(b.nom, 'fr'));
+        const marques = tous.some(s => s.prepare);         // rien de coché « préparé » : on montre tout
+        const table = tous.filter(s => s.niveau === 0 || !marques || s.prepare);
+        table.slice(0, table.length > 30 ? 29 : 30).forEach((s, i) => {
             const n = i + 1;
-            const comp = sp.comp || null;   // cases V/S/M structurées (sinon repli sur l'ancien texte libre)
-            F['spell' + n + 'l'] = String(parseInt(sp.level, 10) || 0);
-            F['spell' + n] = sp.name || '';
-            F['spell' + n + 't'] = sp.time || '';
-            F['spell' + n + 'r'] = sp.range || '';
-            F['spell' + n + 'c'] = [sp.duration, sp.notes, (comp && comp.m && comp.mat) ? ('M : ' + comp.mat) : null].filter(Boolean).join(' · ');
-            C['c' + n] = /concentration/i.test(sp.duration || '');
-            C['r' + n] = /rituel|ritual/i.test((sp.name || '') + ' ' + (sp.time || '') + ' ' + (sp.notes || ''));
-            C['m' + n] = comp ? !!comp.m : /\bM\b/i.test(sp.res || '');
+            F['spell' + n + 'l'] = String(s.niveau); F['spell' + n] = s.nom;
+            F['spell' + n + 't'] = s.temps.replace(/^1 action bonus/i, 'bonus').replace(/^1 réaction/i, 'réaction').replace(/,.*$/, '');
+            F['spell' + n + 'r'] = s.portee.replace(/ mètres?/g, ' m');
+            F['spell' + n + 'c'] = [/^instantan/i.test(s.duree) ? '' : s.duree, s.notes].filter(Boolean).join(', ');
+            C['spv' + n] = s.v; C['sps' + n] = s.s; C['spm' + n] = s.m; C['spc' + n] = s.conc; C['spr' + n] = s.rituel;
         });
+        if (table.length > 30) F.spell30 = `et ${table.length - 29} autres sorts`;
 
-        return { F, C };
-    }
-
-    // ---------- Dessin des valeurs sur le canvas ----------
-    // Entrée layout [nom, type, x1, y1, x2, y2] en coords PDF (origine bas-gauche) → rect canvas
-    function toCanvasRect(e, scale, pageH) {
-        return { x: e[2] * scale, y: (pageH - e[5]) * scale, w: (e[4] - e[2]) * scale, h: (e[5] - e[3]) * scale };
-    }
-    function drawSingleLine(ctx, value, r, scale) {
-        const pad = 3 * scale;
-        let size = Math.min(r.h * 0.66, 15 * scale) * ecriture.grossir;
-        ctx.save(); ctx.fillStyle = ecriture.encre; ctx.textBaseline = 'middle';
-        // rétrécit la police jusqu'à tenir dans la case (plancher bas : tout doit rentrer)
-        for (; size > 3.6 * scale; size -= 0.4 * scale) {
-            ctx.font = size + 'px ' + ecriture.police;
-            if (ctx.measureText(value).width <= r.w - pad * 2) break;
-        }
-        const center = r.w < 58 * scale;   // petites cases (scores, bonus…) → centré
-        ctx.textAlign = center ? 'center' : 'left';
-        ctx.fillText(value, center ? r.x + r.w / 2 : r.x + pad, r.y + r.h / 2 + 1 * scale, r.w - pad);
-        ctx.restore();
-    }
-    /** Écrit un texte sur plusieurs lignes. Rend { taille, coupe } : la taille
-     *  retenue (en points de la fiche) et si des lignes ont dû être coupées. */
-    function drawMultiline(ctx, value, r, scale) {
-        const pad = 4 * scale;
-        const lines = String(value).split('\n');
-        const MIN = 4.2 * scale;           // plancher bas : on réduit l'écriture plutôt que de couper
-        let size = 10 * scale * ecriture.grossir, lineH;
-        const rendu = { taille: 0, coupe: false };
-        ctx.save(); ctx.fillStyle = ecriture.encre; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        // essaie 10pt puis réduit (police ET interligne) jusqu'à ce que TOUT tienne dans la case.
-        // Le dernier essai se fait AU plancher : sans lui, un texte qui ne tenait
-        // qu'en dessous n'était pas écrit du tout.
-        for (;; size -= 0.6 * scale) {
-            if (size < MIN) size = MIN;
-            ctx.font = size + 'px ' + ecriture.police; lineH = size * (size <= 6.5 * scale ? 1.18 : 1.28);
-            const wrapped = [];
-            lines.forEach(line => {
-                let cur = '';
-                String(line).split(/\s+/).forEach(word => {
-                    const t = cur ? cur + ' ' + word : word;
-                    if (ctx.measureText(t).width <= r.w - pad * 2) cur = t;
-                    else { if (cur) wrapped.push(cur); cur = word; }
-                });
-                wrapped.push(cur);
-            });
-            if (wrapped.length * lineH <= r.h - pad || size <= MIN) {
-                const maxLines = Math.max(1, Math.floor((r.h - pad) / lineH));
-                wrapped.slice(0, maxLines).forEach((l, i) => {
-                    const last = (i === maxLines - 1 && wrapped.length > maxLines);
-                    ctx.fillText(last ? l + ' …' : l, r.x + pad, r.y + pad / 2 + i * lineH, r.w - pad);
-                });
-                rendu.taille = size / scale / ecriture.grossir;
-                rendu.coupe = wrapped.length > maxLines;
-                break;
-            }
-        }
-        ctx.restore();
-        return rendu;
-    }
-    function drawCheck(ctx, r, scale) {
-        const pad = Math.min(r.w, r.h) * 0.22;
-        ctx.save(); ctx.strokeStyle = ecriture.encre; ctx.lineWidth = 1.6 * scale; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(r.x + pad, r.y + pad); ctx.lineTo(r.x + r.w - pad, r.y + r.h - pad);
-        ctx.moveTo(r.x + r.w - pad, r.y + pad); ctx.lineTo(r.x + pad, r.y + r.h - pad);
-        ctx.stroke(); ctx.restore();
+        return { F, C, sorts: tous, capacites, objets, carnet: lireCarnet() };
     }
 
-    /** `rapport` (facultatif) reçoit, pour chaque champ multiligne, ce que le dessin en a fait. */
-    function renderFilledPage(img, layout, data, rapport) {
-        const L = window.FICHE_LAYOUT;
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const scale = canvas.width / L.pageW;   // ≈ 2.5 (1508 / 603)
-        layout.forEach(e => {
-            const name = e[0], type = e[1];
-            const r = toCanvasRect(e, scale, L.pageH);
-            if (type === 'b') {
-                if (data.C[name]) drawCheck(ctx, r, scale);
-            } else {
-                const v = data.F[name];
-                if (v == null || v === '') return;
-                // hp-current est multiligne dans le PDF mais reçoit un nombre → centré simple
-                if (type === 'm' && name !== 'hp-current') {
-                    const fait = drawMultiline(ctx, v, r, scale);
-                    if (rapport) rapport[name] = fait;
-                }
-                else drawSingleLine(ctx, String(v), r, scale);
-            }
-        });
-        return canvas;
+    // ---------- Les réglages ----------
+    const defauts = { contenu: 'remplie', ecriture: 'manuscrit', jeu: 'crayon', feuilles: ['sorts', 'capacites', 'equipement', 'histoire'] };
+    function reglagesRetenus() {
+        try { return Object.assign({}, defauts, JSON.parse(localStorage.getItem(CLE)) || {}, { contenu: 'remplie' }); } catch (e) { return Object.assign({}, defauts); }
     }
+    function retenir(r) { try { localStorage.setItem(CLE, JSON.stringify({ ecriture: r.ecriture, jeu: r.jeu, feuilles: r.feuilles })); } catch (e) { /* stockage plein */ } }
+    const editionDuPerso = () => (window.Edition && !window.Edition.est2024() ? '5e' : '5.5e');
 
-    // ---------- Ce qui ne tient pas sur les deux pages ----------
-    // En dessous de cette taille (en points de la fiche), l'écriture ne se lit plus sans loupe.
-    const LISIBLE = 5.5;
-    const CHAMPS = { sac: ['equipment'], traits: ['features1', 'features2', 'traits', 'feats'], histoire: ['appearance', 'backstory'] };
-
-    function besoinsDeSuite(rapport) {
-        const deborde = (noms) => noms.some(n => rapport[n] && (rapport[n].coupe || rapport[n].taille < LISIBLE));
-        const spells = jstore('dnd-spells') || [];
-        const table = tableDesSorts(spells);
-        const horsTable = spells.filter(sp => table.indexOf(sp) === -1);
-        // Notes, quêtes, PNJ et lieux n'ont aucune case sur la fiche officielle.
-        const rempli = (cle) => (jstore(cle) || []).some(x => x && (String(x.title || '').trim() || String(x.body || '').trim()));
-        const carnet = ['dnd-quick-notes', 'dnd-quests', 'dnd-npcs', 'dnd-lieux'].some(rempli);
-        const histoire = deborde(CHAMPS.histoire);
-        return {
-            sorts: horsTable.length ? horsTable : null,
-            sac: deborde(CHAMPS.sac),
-            traits: deborde(CHAMPS.traits),
-            histoire,
-            notes: histoire || carnet
-        };
+    /** Ce qui bouge pendant la partie part vide : une fiche imprimée resservira. */
+    function viderLeJeu(D) {
+        ['hp-current', 'hp-temp', 'hd-spent'].forEach(k => delete D.F[k]);
+        Object.keys(D.C).filter(k => /^(DS|cbslot|inspiration)/.test(k)).forEach(k => delete D.C[k]);
+        D.capacites.forEach(c => { c.pris = 0; });
     }
+    /** Les feuilles en plus qui auraient quelque chose à montrer. */
+    const feuillesUtiles = (D) => ({ sorts: D.sorts.length > 0, capacites: D.capacites.length > 0, equipement: D.objets.length > 0, histoire: !!(D.F.appearance || D.F.backstory), carnet: D.carnet.length > 0 });
 
     // ---------- L'iframe d'impression, prêtée aux autres modules ----------
-    function cadre(titre, css) {
+    function ecrire(doc, titre, css, tete) {
+        doc.open();
+        doc.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + esc(titre || 'Impression')
+            + '</title>' + (tete || '') + '<style>' + (css || '') + '</style></head><body></body></html>');
+        doc.close();
+    }
+    function cadre(titre, css, tete) {
         const old = document.getElementById('print-sheet-frame'); if (old) old.remove();
         const frame = document.createElement('iframe');
         frame.id = 'print-sheet-frame';
@@ -372,10 +271,7 @@
         frame.style.cssText = 'position:fixed; right:0; bottom:0; width:0; height:0; border:0; visibility:hidden;';
         document.body.appendChild(frame);
         const doc = frame.contentDocument;
-        doc.open();
-        doc.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + esc(titre || 'Impression')
-            + '</title><style>' + (css || '') + '</style></head><body></body></html>');
-        doc.close();
+        ecrire(doc, titre, css, tete);
         const win = frame.contentWindow;
         return {
             frame, doc, win,
@@ -393,126 +289,151 @@
         };
     }
 
-    // Les images font 1508 x 1936 : à 198 mm de large elles occupent 254 mm
-    // de haut, et laissent une bande blanche en bas de chaque page. C'est
-    // là que va l'attribution du SRD, exigée par la licence (edition.js),
-    // avec l'édition sous laquelle la fiche est jouée.
-    const CSS_FICHE = '@page { size: A4 portrait; margin: 6mm; }'
-        + 'html,body { margin:0; padding:0; }'
-        + '.pg { page-break-after:always; break-after:page; }'
-        + '.pg:last-of-type { page-break-after:auto; break-after:auto; }'
-        + '.pg img { display:block; width:100%; height:auto; }'
-        + '.pg p { margin: 2mm 0 0; font: 5.5pt/1.3 Arial, Helvetica, sans-serif; color:#555; text-align:center; }'
-        + '.pg b { font-weight: 700; }';
-
-    /** Prépare l'impression sans lancer l'imprimante : pages dessinées, pages de
-     *  suite ajoutées si besoin. `opts.ecriture` : 'manuscrit' | 'imprime'. */
-    async function preparer(opts) {
-        if (!window.FICHE_LAYOUT) throw new Error('fiche-layout.js non chargé');
-        const o = opts || {};
-        const choix = ECRITURES[o.ecriture] ? o.ecriture : ecritureRetenue();
-        ecriture = ECRITURES[choix];
-        if (choix === 'manuscrit') await chargerPolice();
-        const imgs = await loadImages();               // mis en cache après le 1er appel
-        const data = collect();
-        const rapport = {};
-        const p1 = renderFilledPage(imgs[0], window.FICHE_LAYOUT.p1, data, rapport);
-        const p2 = renderFilledPage(imgs[1], window.FICHE_LAYOUT.p2, data, rapport);
-        const name = data.F.charactername || 'personnage';
-        const ed = window.Edition ? window.Edition.active() : null;
-        const mention = ed ? '<b>Règles ' + ed + '</b> — ' + esc(window.Edition.attribution(ed)) : '';
-
-        const besoins = besoinsDeSuite(rapport);
-        let suite = null;
-        if (besoins.sorts || besoins.sac || besoins.traits || besoins.notes) {
-            try {
-                await window.charger('impression-suite');
-                suite = window.ImpressionSuite.pages({
-                    besoins, ecriture: choix, encre: ecriture.encre, police: ecriture.police,
-                    polices: FICHIERS_POLICE.map(([f, poids]) => ({ famille: POLICE_MANUSCRITE, url: adresse(f), poids })),
-                    lire: jstore, valeur: val2, nom: name, mention
-                });
-            } catch (e) {
-                console.warn('[impression] pages de suite indisponibles', e);
-                if (window.showAppToast) window.showAppToast('Les pages de suite n’ont pas pu se préparer (hors ligne ?) : seules les deux pages de la fiche partent.', 'info');
-            }
+    // ---------- Dessiner la fiche dans un document ----------
+    let styleFiche = null;
+    async function chargerStyle() {
+        if (!styleFiche) {
+            const r = await fetch('style-fiche.css');
+            if (!r.ok) throw new Error('style-fiche.css introuvable');
+            styleFiche = await r.text();
         }
-
-        const c = cadre('Fiche – ' + name, CSS_FICHE + (suite ? suite.css : ''));
-        [p1, p2].forEach(cv => {
-            const page = c.doc.createElement('div');
-            page.className = 'pg';
-            const img = c.doc.createElement('img');
-            img.alt = '';
-            img.src = cv.toDataURL('image/jpeg', 0.92);
-            page.appendChild(img);
-            if (mention) { const p = c.doc.createElement('p'); p.innerHTML = mention; page.appendChild(p); }
-            c.doc.body.appendChild(page);
-        });
-        if (suite) {
-            c.doc.body.insertAdjacentHTML('beforeend', suite.html);
-            if (choix === 'manuscrit' && c.doc.fonts && c.doc.fonts.load) {
-                try { await c.doc.fonts.load('12pt "' + POLICE_MANUSCRITE + '"'); } catch (e) { /* repli système */ }
-            }
-        }
-        await c.pret();
-        return { cadre: c, doc: c.doc, besoins, sections: suite ? suite.sections : [], ecriture: choix };
+        return styleFiche;
+    }
+    /** Le dessin mesure ses textes : les polices doivent être là avant. Hors ligne, celles du système suivent. */
+    async function preparerPolices(doc) {
+        const lien = doc.createElement('link');
+        lien.rel = 'stylesheet'; lien.href = POLICES;
+        const pose = new Promise(ok => { lien.onload = ok; lien.onerror = ok; });
+        doc.head.appendChild(lien);
+        const chargees = pose.then(() => Promise.all(['500 20px Caveat', '700 20px Caveat', '20px "IM Fell English"', 'italic 20px "IM Fell English"', '20px "IM Fell English SC"'].map(f => doc.fonts.load(f)))).catch(() => {});
+        await Promise.race([chargees, new Promise(ok => setTimeout(ok, 5000))]);
+    }
+    function dessinerDans(doc, r) {
+        const vierge = r.contenu === 'vierge';
+        const D = vierge ? { F: {}, C: {}, sorts: [], capacites: [], objets: [], carnet: [] } : collect();
+        const utiles = feuillesUtiles(D);
+        const feuilles = r.feuilles.filter(f => vierge || utiles[f]);
+        if (!vierge && r.jeu !== 'actuel') viderLeJeu(D);
+        const edition = vierge && r.edition ? r.edition : editionDuPerso();
+        const mention = window.Edition ? window.Edition.attribution(edition === '5e' ? '2014' : '2024') : '';
+        const pages = window.FicheDessin.dessiner({ doc, donnees: D, edition, manuscrit: r.ecriture !== 'imprime', feuilles, mention });
+        return { pages, donnees: D, feuilles };
     }
 
-    async function print(opts) {
-        if (window.showAppToast) window.showAppToast('💾 Préparation de la fiche officielle… (choisis « Enregistrer en PDF » comme imprimante)', '#2c3e50');
-        const r = await preparer(opts);
+    /** Dessine la fiche sans lancer l'imprimante. */
+    async function preparer(reglages) {
+        const r = Object.assign(reglagesRetenus(), reglages || {});
+        const nom = r.contenu === 'vierge' ? 'vierge' : (val2('char-name') || 'personnage');
+        const c = cadre('Fiche - ' + nom, await chargerStyle());
+        c.doc.body.innerHTML = '<main id="pages"></main>';
+        await preparerPolices(c.doc);
+        const fait = dessinerDans(c.doc, r);
+        await c.pret();
+        return Object.assign({ cadre: c, doc: c.doc }, fait);
+    }
+    async function print(reglages) {
+        const r = await preparer(reglages);
         return r.cadre.imprimer();
     }
 
-    // ---------- La fenêtre : quelle écriture ? ----------
+    // ---------- La fenêtre : à gauche les choix, à droite la fiche ----------
+    const CSS_FENETRE = `
+        .dlg.imp { width: min(66rem, 100%); }
+        .imp-grille { display: grid; grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr); gap: 1.6rem; }
+        .bb .imp-choix fieldset { min-width: 0; margin: 0 0 1.1rem; padding: 0; border: 0; }
+        .bb .imp-choix legend { padding: 0; margin: 0 0 .35rem; font: 1.2rem var(--bb-capitales); color: var(--or); }
+        .imp-choix label { display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; cursor: pointer; line-height: 1.25; }
+        .imp-choix label small { display: block; font-size: .95rem; opacity: .8; }
+        .imp-choix label:has(input:disabled) { opacity: .5; cursor: default; }
+        .imp-vue { display: flex; flex-direction: column; min-width: 0; }
+        .imp-vue iframe { flex: 1; width: 100%; min-height: 60vh; border: 1.5px solid var(--trait); border-radius: 14px 4px 12px 5px / 5px 12px 4px 14px; background: #cfc4b0; }
+        .imp-vue p { margin: .5rem 0 0; }
+        @media (max-width: 800px) { .imp-grille { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .imp-vue iframe { min-height: 0; height: 58vh; flex: none; } }`;
     function poserStyle() {
         if (document.getElementById('impression-style')) return;
         const s = document.createElement('style');
-        s.id = 'impression-style';
-        s.textContent = '.impression-apercu { display: inline-block; margin-top: 5px; padding: 1px 10px; border-radius: 6px; background: #fffdf6; border: 1px solid rgba(0,0,0,.14); font-size: 1.3rem; line-height: 1.25; font-style: normal; }'
-            + '.impression-apercu[data-ecriture="imprime"] { font-size: 1rem; }'
-            // L'aperçu montre l'écriture de la feuille, même quand la police adaptée à la dyslexie habille le site.
-            + 'html.police-dyslexie body .impression-apercu[data-ecriture="manuscrit"] { font-family: ' + ECRITURES.manuscrit.police + ' !important; }'
-            + 'html.police-dyslexie body .impression-apercu[data-ecriture="imprime"] { font-family: ' + ECRITURES.imprime.police + ' !important; }'
-            + '.impression-note { margin: 10px 2px 0; font-size: .8rem; font-style: italic; opacity: .82; }';
+        s.id = 'impression-style'; s.textContent = CSS_FENETRE;
         document.head.appendChild(s);
     }
 
-    /** Demande l'écriture, puis imprime. Rend null si le joueur renonce. */
+    /** La fenêtre de choix, puis l'impression. Rend null si on renonce. */
     async function demander() {
-        await chargerPolice();
         poserStyle();
-        const retenue = ecritureRetenue();
-        const nom = val2('char-name') || 'Ton héros';
-        let boite = null;
+        const css = await chargerStyle();
+        const depart = reglagesRetenus(), edition = editionDuPerso(), utiles = feuillesUtiles(collect());
+        let form = null, feuillesPerso = depart.feuilles, feuillesVierges = [];
+        const radio = (nom, valeur, titre, detail, actif) => `<label><input type="radio" name="${nom}" value="${valeur}"${valeur === actif ? ' checked' : ''}><span>${titre}${detail ? `<small>${detail}</small>` : ''}</span></label>`;
+        const lire = () => {
+            const v = (nom) => (form.querySelector(`input[name="${nom}"]:checked`) || {}).value;
+            return { contenu: v('imp-contenu'), ecriture: v('imp-ecriture'), jeu: v('imp-jeu'), edition: v('imp-edition'),
+                feuilles: v('imp-contenu') === 'vierge' ? feuillesVierges : feuillesPerso };
+        };
         const choix = await window.Dialogue.fenetre({
-            titre: 'Imprimer la fiche', icone: '🖨️', confirmer: 'Imprimer', annuler: 'Annuler', annule: null,
-            message: 'La fiche officielle, remplie. Pour garder un fichier, choisis « Enregistrer en PDF » comme imprimante.',
-            corps() {
-                boite = document.createElement('div');
-                const opt = (v, ico, titre, detail) => '<label class="dlg-choix-opt">'
-                    + '<input type="radio" name="impression-ecriture" value="' + v + '"' + (v === retenue ? ' checked' : '') + '>'
-                    + '<span class="dlg-choix-carte"><span class="dlg-choix-ico" aria-hidden="true">' + ico + '</span>'
-                    + '<span class="dlg-choix-txt"><b>' + titre + '</b><i>' + detail + '</i>'
-                    + '<span class="impression-apercu" data-ecriture="' + v + '" aria-hidden="true" style="font-family:' + esc(ECRITURES[v].police) + ';color:' + ECRITURES[v].encre + '">' + esc(nom) + '</span>'
-                    + '</span></span></label>';
-                boite.innerHTML = '<div class="dlg-choix" role="radiogroup" aria-label="Écriture de la fiche">'
-                    + opt('manuscrit', '✍️', 'Manuscrit', 'Encre bleue, écrit à la main')
-                    + opt('imprime', '🔠', 'Imprimé', 'Encre noire, caractères d’imprimerie')
-                    + '</div><p class="impression-note">Si ton sac, tes sorts, tes traits ou tes notes débordent de la fiche, des pages de suite s’ajoutent après les deux pages officielles.</p>';
-                return boite;
+            titre: 'Imprimer la fiche', confirmer: 'Imprimer', annuler: 'Annuler', annule: null,
+            corps(boite) {
+                boite.classList.add('imp');
+                form = document.createElement('div');
+                form.className = 'imp-grille';
+                form.innerHTML = `<div class="imp-choix">
+                    <fieldset><legend>La fiche</legend>${radio('imp-contenu', 'remplie', 'Remplie avec ce personnage', '', 'remplie')}${radio('imp-contenu', 'vierge', 'Vierge, à remplir à la main', '', 'remplie')}</fieldset>
+                    <fieldset data-pour="vierge"><legend>Règles</legend>${radio('imp-edition', '5e', '5e', '', edition)}${radio('imp-edition', '5.5e', '5.5e', '', edition)}</fieldset>
+                    <fieldset data-pour="remplie"><legend>Écriture</legend>${radio('imp-ecriture', 'manuscrit', 'À la main', '', depart.ecriture)}${radio('imp-ecriture', 'imprime', 'Imprimée', '', depart.ecriture)}</fieldset>
+                    <fieldset data-pour="remplie"><legend>Ce qui change en jouant</legend>${radio('imp-jeu', 'crayon', 'Laissé vide', 'PV actuels et ronds à remplir au crayon', depart.jeu)}${radio('imp-jeu', 'actuel', 'Comme maintenant', 'PV et ronds dans leur état actuel', depart.jeu)}</fieldset>
+                    <fieldset><legend>Feuilles en plus</legend>${FEUILLES.map(([cle, titre, detail]) => `<label><input type="checkbox" value="${cle}"><span>${titre}<small data-detail="${detail}"></small></span></label>`).join('')}</fieldset>
+                </div><div class="imp-vue"><iframe title="Aperçu de la fiche"></iframe><p role="status"></p></div>`;
+                const cadreVue = form.querySelector('iframe'), etat = form.querySelector('[role="status"]');
+                const cases = [...form.querySelectorAll('input[type="checkbox"]')];
+                let doc = null;
+                // L'aperçu réduit les pages à la largeur de la fenêtre ; le papier garde la vraie taille.
+                const ajuster = () => { if (!doc || !doc.defaultView) return; const z = Math.min(1, (doc.documentElement.clientWidth - 24) / 794); if (z > 0) doc.querySelectorAll('.page').forEach(p => { p.style.zoom = z; }); };
+                const accorder = () => {
+                    const vierge = lire().contenu === 'vierge', voulues = lire().feuilles;
+                    form.querySelectorAll('[data-pour]').forEach(f => { f.hidden = f.dataset.pour !== (vierge ? 'vierge' : 'remplie'); });
+                    cases.forEach(c => {
+                        const libre = vierge || utiles[c.value], d = c.parentNode.querySelector('small');
+                        c.disabled = !libre; c.checked = libre && voulues.includes(c.value);
+                        d.textContent = vierge ? 'des lignes à remplir' : libre ? d.dataset.detail : 'rien à y mettre pour l’instant';
+                    });
+                };
+                const montrer = () => {
+                    if (!doc) return;
+                    try {
+                        const { pages } = dessinerDans(doc, lire());
+                        etat.textContent = `${pages} pages. Pour garder un fichier, choisis « Enregistrer en PDF » comme imprimante.`;
+                    } catch (e) { console.warn('[impression] aperçu', e); etat.textContent = 'L’aperçu n’a pas pu se dessiner.'; }
+                    ajuster();
+                };
+                form.addEventListener('change', (e) => {
+                    if (e.target.type === 'checkbox') {
+                        const cochees = cases.filter(c => c.checked).map(c => c.value);
+                        // Une feuille vide pour ce personnage garde le choix fait pour les autres.
+                        if (lire().contenu === 'vierge') feuillesVierges = cochees;
+                        else feuillesPerso = cochees.concat(feuillesPerso.filter(f => !utiles[f]));
+                    }
+                    accorder(); montrer();
+                });
+                accorder();
+                etat.textContent = 'La fiche se dessine…';
+                // Un cadre n'a de document qu'une fois posé dans la page.
+                requestAnimationFrame(async () => {
+                    const d = cadreVue.contentDocument; if (!d) return;
+                    ecrire(d, 'Aperçu', css);
+                    d.body.innerHTML = '<main id="pages"></main>';
+                    // Échap doit fermer la fenêtre même quand on lit l'aperçu.
+                    d.addEventListener('keydown', (e) => { if (e.key === 'Escape') boite.querySelector('[data-dlg="annuler"]').click(); });
+                    await preparerPolices(d);
+                    if (!cadreVue.isConnected) return;
+                    doc = d; montrer();
+                    if (window.ResizeObserver) new ResizeObserver(ajuster).observe(cadreVue);
+                });
+                return form;
             },
-            resultat() { const c = boite && boite.querySelector('input:checked'); return c ? c.value : retenue; }
+            resultat: lire
         });
         if (!choix) return null;
-        retenirEcriture(choix);
-        return print({ ecriture: choix });
+        if (choix.contenu !== 'vierge') retenir(choix);
+        return print(choix);
     }
 
-    window.PrintSheet = {
-        print, demander, preparer, cadre,
-        ecriture: ecritureRetenue,
-        _collect: collect, _render: renderFilledPage, _loadImages: loadImages, _tableDesSorts: tableDesSorts
-    };
+    window.PrintSheet = { print, demander, preparer, cadre, _collect: collect };
 })();
