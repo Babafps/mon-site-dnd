@@ -68,18 +68,6 @@ label.mn-ligne:hover > span:first-child { color: var(--or); }
 .mn-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .7rem; }
 .mn .mn-cartes .bb-carte { display: flex; flex-direction: column; gap: .5rem; padding: .55rem; font: 1.05rem/1.2 var(--bb-texte); }
 .mn-apercu { display: block; box-sizing: border-box; width: 100%; height: 3.4rem; border: 1px solid color-mix(in srgb, var(--trait) 55%, transparent); border-radius: 8px 3px 7px 3px; }
-.mn-apercu[data-fond=""] { background: #2e241d; }
-.mn-apercu[data-fond="velin"] { background: radial-gradient(circle at 25% 20%, #fbf4e2, #e3d4b2); }
-.mn-apercu[data-fond="encre"] { background: radial-gradient(circle at 30% 20%, #2b2b33, #101015); }
-.mn-apercu[data-fond="nuit"] { background: radial-gradient(circle at 40% 25%, #1c2547, #0a0e1e); }
-.mn-apercu[data-fond="braise"] { background: radial-gradient(circle at 50% 100%, #e26e20, #241009 60%); }
-.mn-apercu[data-fond="foret"] { background: radial-gradient(circle at 30% 12%, #2f4a33, #131f17); }
-.mn-apercu[data-fond="pierre"] { background: radial-gradient(circle at 35% 20%, #6b6660, #35322e); }
-.mn-apercu[data-cadre] { background: var(--creux); }
-.mn-apercu[data-cadre="laiton"] { box-shadow: inset 0 0 0 2px #c49b35; }
-.mn-apercu[data-cadre="oxblood"] { box-shadow: inset 0 0 0 3px #7a2828, inset 0 0 0 5px rgba(196,155,53,.5); }
-.mn-apercu[data-cadre="runes"] { box-shadow: inset 0 0 0 2px #c49b35; outline: 1px dashed #c49b35; outline-offset: -7px; }
-.mn-apercu[data-cadre="feuilles"] { box-shadow: inset 0 0 0 2px #4a7c52, inset 0 0 0 5px rgba(74,124,82,.35); }
 .mn-duo { display: flex; } .mn-duo i { flex: 1; } .mn-duo i:first-child { border-radius: 8px 0 0 3px; } .mn-duo i:last-child { border-radius: 0 3px 7px 0; }
 .mn-de { display: grid; place-items: center; height: 3.4rem; }
 .mn-de svg { width: 3.2rem; height: 3.2rem; stroke-width: 1.1; color: var(--encre); fill: var(--matiere); }

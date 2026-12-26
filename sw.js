@@ -15,7 +15,7 @@
 // `srd-data-v3` appartient à srd-data.js (les règles hors connexion) : on n'y
 // touche jamais, ni pour écrire ni pour purger.
 // =====================================================
-const VERSION = 'v26';
+const VERSION = 'v27';
 const CACHE = 'dnd-companion-' + VERSION;
 const DELAI_RESEAU = 2500;
 
@@ -26,7 +26,7 @@ const DELAI_RESEAU = 2500;
 // première visite, puisque chaque réponse reçue y est recopiée.
 const ESSENTIEL = [
     './', './index.html',
-    './style.css', './themes.css', './style-modele.css', './style-menu.css', './style-vitrine.css', './style-connexion.css',
+    './style.css', './themes.css', './style-modele.css', './style-menu.css', './style-decor.css', './style-vitrine.css', './style-connexion.css',
     './toasts.js', './charger.js', './dialogues.js', './auth.js', './effets.js',
     './srd-data.js', './edition.js', './srd-autocomplete.js', './calcul.js', './script.js', './jets.js',
     './armor.js', './etats.js', './exploits.js', './menu.js', './cosmetics.js', 
@@ -42,7 +42,7 @@ const ESSENTIEL = [
     './style-legal.css', './style-aide.css', './style-assistant.css', './style-multiclasse.css', './style-jets.css',
     './style-effets-actifs.css', './style-formes.css', './style-stats-des.css', 
     './style-imprimer.css', './style-fiche.css',
-    './manifest.webmanifest', './IMG/logo-192.png', './favicon-32.png'
+    './manifest.webmanifest', './IMG/logo-192.png', './IMG/fonds/cuir.webp', './favicon-32.png'
 ];
 
 self.addEventListener('install', (e) => {

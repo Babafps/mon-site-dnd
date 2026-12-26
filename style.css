@@ -58,12 +58,9 @@
 .gc-orn, .bc-orn { margin-right: -0.45em; }        /* espacement large (0.45em) : compensation plus forte */
 
 body {
-    /* Cuir uni : un grain léger et les bords assombris, sans image à télécharger. */
+    /* Du cuir : une petite image qui se répète (tools/dessiner-fonds.py), les bords assombris. */
     background-color: #2e241d;
-    background-image:
-        radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.35) 100%),
-        repeating-linear-gradient(47deg, rgba(232,220,196,0.022) 0 1px, transparent 1px 4px),
-        repeating-linear-gradient(-52deg, rgba(0,0,0,0.07) 0 1px, transparent 1px 5px);
+    background-image: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.35) 100%), url("IMG/fonds/cuir.webp");
     background-attachment: fixed;
     color: var(--text-color);
     font-family: 'Lora', serif;
@@ -4867,108 +4864,6 @@ body.theme-dark .pr-modal-title { color: var(--accent-color); }
 }
 @media (prefers-reduced-motion: reduce) {
     .pr-card, .pr-btn { transition: none; }
-}
-
-/* ============================================================
-   Apparence — dés, fonds, couleurs, cadres (cosmetics.js)
-
-   Les fonds et les cadres sont entièrement en CSS : pas une image
-   de plus à télécharger, et ils suivent le thème clair comme sombre.
-   ============================================================ */
-
-/* --- Fonds de page ---
-   `data-bg` est posé sur <body>. Vide = l'illustration d'origine, qu'on
-   ne touche pas. Sinon on peint par-dessus, en gardant le fond fixe. */
-body[data-bg]:not([data-bg=""]) {
-    background-image: none !important;
-    background-attachment: fixed;
-}
-body[data-bg]:not([data-bg=""])::before {
-    content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-}
-body[data-bg="velin"]::before {
-    background:
-        repeating-linear-gradient(112deg, rgba(160,130,80,0.05) 0 2px, transparent 2px 7px),
-        radial-gradient(circle at 22% 18%, #fbf4e2 0%, #efe3c6 46%, #e3d4b2 100%);
-}
-body[data-bg="encre"]::before {
-    background:
-        repeating-linear-gradient(76deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 9px),
-        radial-gradient(circle at 30% 20%, #2b2b33 0%, #1b1b22 55%, #101015 100%);
-}
-body[data-bg="nuit"]::before {
-    background:
-        radial-gradient(1.4px 1.4px at 18% 22%, rgba(255,255,255,0.7) 50%, transparent 51%),
-        radial-gradient(1.2px 1.2px at 62% 14%, rgba(255,255,255,0.55) 50%, transparent 51%),
-        radial-gradient(1.6px 1.6px at 81% 44%, rgba(255,255,255,0.6) 50%, transparent 51%),
-        radial-gradient(1.2px 1.2px at 37% 67%, rgba(255,255,255,0.5) 50%, transparent 51%),
-        radial-gradient(1.3px 1.3px at 74% 78%, rgba(255,255,255,0.45) 50%, transparent 51%),
-        radial-gradient(circle at 40% 25%, #1c2547 0%, #131a35 50%, #0a0e1e 100%);
-}
-body[data-bg="braise"]::before {
-    background:
-        radial-gradient(circle at 50% 108%, rgba(226,110,32,0.5) 0%, rgba(150,45,15,0.22) 32%, transparent 62%),
-        radial-gradient(circle at 20% 18%, #3a1d12 0%, #241009 55%, #150806 100%);
-}
-body[data-bg="foret"]::before {
-    background:
-        repeating-linear-gradient(98deg, rgba(0,0,0,0.10) 0 3px, transparent 3px 26px),
-        radial-gradient(circle at 30% 12%, #2f4a33 0%, #1e3123 55%, #131f17 100%);
-}
-body[data-bg="pierre"]::before {
-    background:
-        repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 42px),
-        repeating-linear-gradient(90deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 78px),
-        radial-gradient(circle at 35% 20%, #6b6660 0%, #4c4842 55%, #35322e 100%);
-}
-
-/* --- Cadres ---
-   Posés sur <body> en `data-frame-portrait` / `data-frame-sheet`, pour que
-   chaque module reste ignorant de la question. */
-.avatar-upload-container, .sheet-container { position: relative; }
-body[data-frame-portrait]:not([data-frame-portrait=""]) .avatar-label,
-body[data-frame-sheet]:not([data-frame-sheet=""]) .sheet-container { position: relative; }
-
-body[data-frame-portrait="laiton"] .avatar-label {
-    box-shadow: 0 0 0 3px var(--accent-color), 0 0 0 5px rgba(0,0,0,0.25), var(--glow-gold);
-    border-radius: 50%;
-}
-body[data-frame-portrait="oxblood"] .avatar-label {
-    box-shadow: 0 0 0 3px var(--primary-color), 0 0 0 6px rgba(196,155,53,0.5);
-    border-radius: 50%;
-}
-body[data-frame-portrait="runes"] .avatar-label {
-    box-shadow: 0 0 0 2px var(--accent-color);
-    border-radius: 50%;
-    outline: 2px dashed rgba(196,155,53,0.6); outline-offset: 5px;
-}
-body[data-frame-portrait="feuilles"] .avatar-label {
-    box-shadow: 0 0 0 2px #4a7c52, 0 0 0 5px rgba(74,124,82,0.3);
-    border-radius: 50%;
-    outline: 1px dotted rgba(74,124,82,0.8); outline-offset: 7px;
-}
-
-body[data-frame-sheet="laiton"] .sheet-container {
-    box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent-color), var(--glow-gold);
-}
-body[data-frame-sheet="oxblood"] .sheet-container {
-    box-shadow: var(--shadow-lg), inset 0 0 0 3px var(--primary-color),
-                inset 0 0 0 5px rgba(196,155,53,0.45);
-}
-body[data-frame-sheet="runes"] .sheet-container {
-    box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent-color);
-    background-image:
-        linear-gradient(var(--accent-color), var(--accent-color)),
-        linear-gradient(var(--accent-color), var(--accent-color)),
-        linear-gradient(var(--accent-color), var(--accent-color)),
-        linear-gradient(var(--accent-color), var(--accent-color));
-    background-repeat: no-repeat;
-    background-size: 26px 3px, 3px 26px, 26px 3px, 3px 26px;
-    background-position: 12px 12px, 12px 12px, right 12px bottom 12px, right 12px bottom 12px;
-}
-body[data-frame-sheet="feuilles"] .sheet-container {
-    box-shadow: var(--shadow-lg), inset 0 0 0 2px #4a7c52,
-                inset 0 0 0 5px rgba(74,124,82,0.25);
 }
 
 /* =====================================================================

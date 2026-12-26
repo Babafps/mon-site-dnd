@@ -2476,6 +2476,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // Menu « Dés et cadres » (cosmetics.js) : un dé pour voir la matière, hors historique.
+        window.essayerDe = async (faces) => {
+            if (!diceBoxReady || !diceBox) { warmupDiceBox(); throw new Error('3D pas prête'); }
+            const res = await safeDiceRoll([`1d${faces}`]);
+            return res.reduce((a, b) => (b.sides >= a.sides ? b : a)).value;
+        };
+
         // Dispatcher : utilise la 3D si elle est prête, sinon l'animation 2D (aucune régression)
         async function executeRoll(modeForce) {
             if (dicePool.length === 0) return;
