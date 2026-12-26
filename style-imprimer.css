@@ -179,7 +179,6 @@
 
 /* ---------- Le panneau d'apparence ---------- */
 @media print {
-    #cosmetics { display: none !important; }
 }
 
 /* ---------- LES MODULES QUI MANQUAIENT DE SOIN ---------- */

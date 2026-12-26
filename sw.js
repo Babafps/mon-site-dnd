@@ -15,7 +15,7 @@
 // `srd-data-v3` appartient à srd-data.js (les règles hors connexion) : on n'y
 // touche jamais, ni pour écrire ni pour purger.
 // =====================================================
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = 'dnd-companion-' + VERSION;
 const DELAI_RESEAU = 2500;
 
@@ -26,7 +26,7 @@ const DELAI_RESEAU = 2500;
 // première visite, puisque chaque réponse reçue y est recopiée.
 const ESSENTIEL = [
     './', './index.html',
-    './style.css', './themes.css', './style-modele.css', './style-vitrine.css', './style-connexion.css',
+    './style.css', './themes.css', './style-modele.css', './style-menu.css', './style-vitrine.css', './style-connexion.css',
     './toasts.js', './charger.js', './dialogues.js', './auth.js', './effets.js',
     './srd-data.js', './edition.js', './srd-autocomplete.js', './calcul.js', './script.js', './jets.js',
     './armor.js', './etats.js', './exploits.js', './menu.js', './cosmetics.js', 

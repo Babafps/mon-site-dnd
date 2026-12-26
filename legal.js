@@ -463,7 +463,7 @@
     async function exportAll(box) {
         const out = box && box.querySelector('.legal-out');
         const btn = box && box.querySelector('[data-legal-act="export"]');
-        const say = (msg, cls) => { if (out) { out.className = 'legal-out' + (cls ? ' ' + cls : ''); out.textContent = msg; } };
+        const say = (msg, cls) => { if (out) { out.className = 'legal-out' + (cls ? ' ' + cls : ''); out.textContent = msg; } else window.showAppToast(msg, cls === 'is-err' ? 'erreur' : 'reussite'); };
         if (!window.SheetStore || !window.SheetStore.portability) {
             say('L’export n’a pas pu se charger. Recharge la page et réessaie.', 'is-err');
             return;
@@ -514,23 +514,6 @@
         });
     }
 
-    function mountMenu() {
-        const menu = document.getElementById('settings-dropdown');
-        if (!menu || menu.querySelector('.legal-menu-cat')) return;
-        const cat = document.createElement('details');
-        cat.className = 'menu-cat legal-menu-cat';
-        cat.innerHTML = `<summary>⚖️ Informations légales</summary>
-            <div class="menu-cat-body">
-                <p class="menu-hint">Qui édite le site, ce qu’il fait de vos données, et à quoi vous
-                    vous engagez.</p>
-                ${DOCS.map(d => `<button type="button" class="btn-menu-item" data-legal-open="${d.id}">${txt(d.tab)}</button>`).join('')}
-                <hr>
-                <button type="button" class="btn-menu-item" data-legal-open="confidentialite"
-                        style="color:#2e7d4f;">📦 Exporter toutes mes données</button>
-            </div>`;
-        menu.appendChild(cat);
-    }
-
     /** Ouvre la page depuis n'importe où. */
     function open(docId, from) {
         build();
@@ -569,7 +552,6 @@
         }
         build();
         mountFooters();
-        mountMenu();
         // Lien direct : /#legal-cgu ouvre les CGU.
         const m = /^#legal-([a-z]+)$/.exec(location.hash || '');
         // Un visiteur (vitrine, LOT 9.3) revient là d'où il vient, pas sur un accueil vide.

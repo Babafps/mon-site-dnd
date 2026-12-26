@@ -849,7 +849,7 @@
         }
         if (d.kind === 'backup') {
             throw new Error('C’est une sauvegarde complète, pas une fiche. Utilise '
-                + '« ♻️ Restaurer une sauvegarde » dans le menu ☰ : elle remet tous tes personnages.');
+                + '« Restaurer une sauvegarde », menu ☰ → Sauvegardes : elle remet tous tes personnages.');
         }
         throw new Error('Format non reconnu. Cette fenêtre lit les fiches Bones & Blades, '
             + 'les acteurs Foundry VTT (système dnd5e) et les personnages D&D Beyond.');

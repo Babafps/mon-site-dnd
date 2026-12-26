@@ -12,7 +12,7 @@
 // Ils passent par les exploits du compte (exploits.js) et suivent le joueur
 // d'un appareil à l'autre.
 //
-// Ouverture : menu ☰ → Aide & raccourcis → « Découvrir la fiche »
+// Ouverture : menu ☰ → Aide et infos → « Découvrir la fiche »
 // (tout bouton [data-discover]), ou window.Discover.open().
 // =====================================================
 (function () {
@@ -54,7 +54,7 @@
                   text: 'Tes aptitudes de classe, traits d’espèce et dons, chacun avec sa description dépliable. L’assistant et la montée de niveau les ajoutent pour toi.',
                   example: '« Second souffle » du Guerrier : une ligne, et sa règle à portée de clic en pleine partie.' },
                 { sel: '#btn-settings-toggle', title: 'L’assistant de création',
-                  text: 'Menu ☰ → Aide & raccourcis → « Relancer l’assistant » : il reprend la fiche pas à pas, du nom jusqu’à la magie.',
+                  text: 'Menu ☰ → Ce personnage → « Refaire la création pas à pas » : il reprend la fiche pas à pas, du nom jusqu’à la magie.',
                   example: 'Choisis Magicien puis Elfe : il propose l’équipement de départ, les sorts et remplit les capacités.' }
             ]
         },
@@ -165,7 +165,7 @@
                   text: 'Chaque style de carte se débloque par un exploit, pour tous tes personnages. Les indices t’attendent dans l’atelier de la carte.',
                   example: 'Style « Légende » : trois 20 naturels d’affilée.' },
                 { sel: '#btn-settings-toggle', title: 'Où la retrouver',
-                  text: 'Menu ☰ → Ma fiche → « Créer ma carte de héros », ou le bouton 🃏 du module Identité.',
+                  text: 'Menu ☰ → Ce personnage → « Carte de héros », ou le bouton 🃏 du module Identité.',
                   example: 'Cette visite t’en offre deux : Explorateur et Cartographe.' }
             ]
         }

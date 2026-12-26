@@ -7,7 +7,7 @@
 // menu (menu.js).
 //
 //   · Mode nuit : Clair, Sombre ou Auto (suit l'appareil, même quand il change) ;
-//   · Taille du texte : de 90 à 130 %, par pas de 5 ;
+//   · Taille du texte : petit, normal, grand, énorme (90 à 130 %) ;
 //   · Police adaptée à la dyslexie (OpenDyslexic, servie en local).
 //
 // Tout est réglé PAR APPAREIL : un téléphone et un ordinateur n'ont pas les
@@ -17,7 +17,7 @@
     'use strict';
 
     const D = () => window.Demarrage;
-    const LIBELLES = { clair: 'Clair', sombre: 'Sombre', auto: 'Auto' };
+    const LIBELLES = { clair: 'papier', sombre: 'cuir' };
 
     function majTheme() {
         if (!D()) return;
@@ -31,19 +31,23 @@
         const aide = document.getElementById('menu-theme-hint');
         if (aide) {
             aide.textContent = mode === 'auto'
-                ? 'Auto suit le réglage de ton appareil, même quand il change : en ce moment, ' + (D().estSombre() ? 'sombre.' : 'clair.')
-                : 'Mode ' + LIBELLES[mode].toLowerCase() + ', quel que soit le réglage de ton appareil.';
+                ? 'Suit ton appareil : en ce moment, ' + (D().estSombre() ? LIBELLES.sombre : LIBELLES.clair) + '.'
+                : 'Toujours en ' + LIBELLES[mode] + '.';
         }
     }
 
     function majConfort() {
         if (!D()) return;
         const t = D().tailleTexte();
-        const curseur = document.getElementById('confort-texte');
-        const sortie = document.getElementById('confort-texte-val');
-        if (curseur && document.activeElement !== curseur) curseur.value = String(t);
-        if (curseur) curseur.setAttribute('aria-valuetext', t + ' %');
-        if (sortie) sortie.textContent = t + ' %';
+        // Un ancien réglage (105, 120…) allume la taille la plus proche.
+        const boutons = [...document.querySelectorAll('[data-taille]')];
+        const ecart = (b) => Math.abs(b.dataset.taille - t);
+        const proche = boutons.slice().sort((a, b) => ecart(a) - ecart(b))[0];
+        boutons.forEach(b => {
+            b.classList.toggle('is-on', b === proche);
+            b.setAttribute('aria-checked', String(b === proche));
+            b.tabIndex = b === proche ? 0 : -1;
+        });
         const police = document.getElementById('confort-dyslexie');
         if (police) police.checked = D().dyslexie();
     }
@@ -51,32 +55,24 @@
     function maj() { majTheme(); majConfort(); }
 
     function brancher() {
-        const groupe = document.querySelector('.menu-themes');
-        if (groupe && !groupe.dataset.branche) {
-            groupe.dataset.branche = '1';
-            groupe.addEventListener('click', (e) => {
-                const b = e.target.closest('[data-theme-mode]');
-                if (!b || !D()) return;
-                D().definirTheme(b.dataset.themeMode);
-            });
+        const poser = (b) => {
+            if (!D()) return;
+            if (b.dataset.themeMode) D().definirTheme(b.dataset.themeMode); else D().definirTexte(b.dataset.taille);
+        };
+        document.querySelectorAll('.menu-themes, .menu-tailles').forEach(groupe => {
+            groupe.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) poser(b); });
             // Un groupe de boutons radio se parcourt aux flèches (ARIA APG).
             groupe.addEventListener('keydown', (e) => {
                 const sens = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-                if (!sens || !D()) return;
+                if (!sens) return;
                 e.preventDefault();
-                const boutons = [...groupe.querySelectorAll('[data-theme-mode]')];
-                const i = boutons.findIndex(x => x.dataset.themeMode === D().modeTheme());
+                const boutons = [...groupe.querySelectorAll('button')];
+                const i = boutons.findIndex(x => x.classList.contains('is-on'));
                 const suivant = boutons[(i + sens + boutons.length) % boutons.length];
-                D().definirTheme(suivant.dataset.themeMode);
+                poser(suivant);
                 suivant.focus();
             });
-        }
-
-        const curseur = document.getElementById('confort-texte');
-        if (curseur && !curseur.dataset.branche) {
-            curseur.dataset.branche = '1';
-            curseur.addEventListener('input', () => { if (D()) D().definirTexte(curseur.value); });
-        }
+        });
 
         const police = document.getElementById('confort-dyslexie');
         if (police && !police.dataset.branche) {

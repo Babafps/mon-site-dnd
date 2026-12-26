@@ -1,0 +1,115 @@
+/* =====================================================
+   style-menu.css — le menu des options (menu.js, cosmetics.js, confort.js)
+   Une page qui s'ouvre à gauche : les rubriques d'un côté, leurs réglages de l'autre.
+   Le site reste visible à droite : on voit tout de suite l'effet d'un réglage.
+   Sur téléphone : la liste des rubriques d'abord, puis la rubrique choisie.
+   ===================================================== */
+.settings-container { position: fixed; top: 15px; left: 15px; z-index: 3000; }
+.settings-container .hidden { display: none; }
+
+/* Le bouton : trois traits de plume */
+.settings-container .mn-ouvrir { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin: 0; padding: 0; background: var(--fond); color: var(--encre);
+    border: 1.5px solid var(--trait); border-radius: 12px 4px 11px 5px / 5px 11px 4px 12px; box-shadow: 0 3px 10px rgba(0,0,0,.3); cursor: pointer; }
+.settings-container .mn-ouvrir:hover { color: var(--or); border-color: var(--or); }
+.settings-container svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.mn-voile { position: fixed; inset: 0; z-index: 1; background: rgba(12,8,5,.35); animation: mn-voile .2s ease both; }
+.mn { position: fixed; inset: 0 auto 0 0; z-index: 2; width: min(50rem, 100vw); box-sizing: border-box; display: grid; grid-template: auto 1fr / 15rem 1fr;
+    background: var(--fond); border-right: 1.5px solid var(--trait); box-shadow: 10px 0 34px rgba(0,0,0,.4); animation: mn-page .22s ease-out both; }
+@keyframes mn-page { from { transform: translateX(-2rem); opacity: 0; } }
+@keyframes mn-voile { from { opacity: 0; } }
+
+.mn-tete { grid-column: 1 / -1; display: flex; align-items: center; gap: .8rem; padding: 1rem 1.2rem .6rem; }
+.mn h2, .mn h3 { margin: 0; padding: 0; border: 0; background: none; color: var(--or); font: 400 1.9rem/1.15 var(--bb-capitales); text-transform: none; letter-spacing: 0; text-shadow: none; text-align: left; }
+.mn-fermer { margin-left: auto !important; display: grid !important; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; background: none; border: 0; box-shadow: none; color: var(--encre); cursor: pointer; }
+.mn-fermer:hover { color: var(--or); }
+.mn .mn-retour { display: none; }
+
+/* Les rubriques */
+.mn-liste { overflow-y: auto; overscroll-behavior: contain; padding: .4rem .4rem 1.2rem 1.2rem; display: flex; flex-direction: column; }
+.mn-liste button { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 2.9rem; margin: 0; padding: .4rem .6rem; background: none; border: 0; border-left: 3px solid transparent; border-radius: 0; box-shadow: none;
+    color: var(--encre); font: 1.12rem/1.2 var(--bb-texte); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.mn-liste button svg { flex: none; width: 1.5rem; height: 1.5rem; stroke-width: 1.6; }
+.mn-liste button:hover { color: var(--or); }
+.mn-liste button.is-on { color: var(--or); border-left-color: var(--or); background: var(--creux); }
+.mn-liste button[hidden] { display: none; }
+.mn-liste h3 { margin: 1.1rem 0 .3rem; padding-top: .9rem; border-top: 1px solid var(--trait); font-size: 1.1rem; }
+
+/* La rubrique ouverte */
+.mn-page { overflow-y: auto; overscroll-behavior: contain; padding: .4rem 1.4rem 2rem 1.6rem; border-left: 1px solid color-mix(in srgb, var(--trait) 45%, transparent); }
+.mn-rubrique[hidden] { display: none; }
+.mn-rubrique > h2 { font-size: 1.6rem; padding-bottom: .4rem; border-bottom: 2px solid var(--or); }
+.mn-rubrique > h3 { margin: 1.8rem 0 .5rem; font-size: 1.25rem; }
+.mn p { margin: .3rem 0 .6rem; color: var(--encre); font: 1rem/1.4 var(--bb-texte); }
+.mn .mn-aide { opacity: .8; }
+
+/* Une ligne : ce que c'est à gauche, le réglage à droite */
+.mn-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.2rem; margin: 0; padding: .55rem 0; border-bottom: 1px solid color-mix(in srgb, var(--trait) 40%, transparent); color: var(--encre); }
+.mn-ligne.hidden { display: none; }
+label.mn-ligne, .mn-ligne[role="button"] { cursor: pointer; }
+.mn-ligne > span:first-child { display: flex; flex-direction: column; min-width: 0; font: 1.12rem/1.25 var(--bb-texte); }
+.mn-ligne small { font: .95rem/1.3 var(--bb-texte); opacity: .78; }
+label.mn-ligne:hover > span:first-child { color: var(--or); }
+.mn .mn-ligne input[type="checkbox"] { width: 1.6rem; height: 1.6rem; }
+
+/* Une action : toute la ligne se touche */
+.mn-action { width: 100%; background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--trait) 40%, transparent); border-radius: 0; box-shadow: none; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.mn-action::after { content: '›'; font: 1.6rem/1 var(--bb-texte); color: var(--trait); }
+.mn-action:hover, .mn-action:hover::after { color: var(--or); }
+
+/* Un choix parmi plusieurs */
+.mn-choix { flex: none; display: inline-flex; border: 1.5px solid var(--trait); border-radius: 11px 4px 10px 5px / 5px 10px 4px 11px; overflow: hidden; }
+.mn-choix button { min-height: 2.6rem; margin: 0; padding: .3rem .95rem; background: none; border: 0; border-left: 1px solid var(--trait); border-radius: 0; box-shadow: none; color: var(--encre); font: 1.05rem var(--bb-capitales); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.mn-choix button:first-child { border-left: 0; }
+.mn-choix button:hover { color: var(--or); }
+.mn-choix button.is-on { background: var(--or); color: var(--sur-or); }
+
+/* Le décor : des échantillons à toucher */
+.mn-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .7rem; }
+.mn .mn-cartes .bb-carte { display: flex; flex-direction: column; gap: .5rem; padding: .55rem; font: 1.05rem/1.2 var(--bb-texte); }
+.mn-apercu { display: block; box-sizing: border-box; width: 100%; height: 3.4rem; border: 1px solid color-mix(in srgb, var(--trait) 55%, transparent); border-radius: 8px 3px 7px 3px; }
+.mn-apercu[data-fond=""] { background: #2e241d; }
+.mn-apercu[data-fond="velin"] { background: radial-gradient(circle at 25% 20%, #fbf4e2, #e3d4b2); }
+.mn-apercu[data-fond="encre"] { background: radial-gradient(circle at 30% 20%, #2b2b33, #101015); }
+.mn-apercu[data-fond="nuit"] { background: radial-gradient(circle at 40% 25%, #1c2547, #0a0e1e); }
+.mn-apercu[data-fond="braise"] { background: radial-gradient(circle at 50% 100%, #e26e20, #241009 60%); }
+.mn-apercu[data-fond="foret"] { background: radial-gradient(circle at 30% 12%, #2f4a33, #131f17); }
+.mn-apercu[data-fond="pierre"] { background: radial-gradient(circle at 35% 20%, #6b6660, #35322e); }
+.mn-apercu[data-cadre] { background: var(--creux); }
+.mn-apercu[data-cadre="laiton"] { box-shadow: inset 0 0 0 2px #c49b35; }
+.mn-apercu[data-cadre="oxblood"] { box-shadow: inset 0 0 0 3px #7a2828, inset 0 0 0 5px rgba(196,155,53,.5); }
+.mn-apercu[data-cadre="runes"] { box-shadow: inset 0 0 0 2px #c49b35; outline: 1px dashed #c49b35; outline-offset: -7px; }
+.mn-apercu[data-cadre="feuilles"] { box-shadow: inset 0 0 0 2px #4a7c52, inset 0 0 0 5px rgba(74,124,82,.35); }
+.mn-duo { display: flex; } .mn-duo i { flex: 1; } .mn-duo i:first-child { border-radius: 8px 0 0 3px; } .mn-duo i:last-child { border-radius: 0 3px 7px 0; }
+.mn-de { display: grid; place-items: center; height: 3.4rem; }
+.mn-de svg { width: 3.2rem; height: 3.2rem; stroke-width: 1.1; color: var(--encre); fill: var(--matiere); }
+
+.mn-couleurs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.6rem; }
+.mn .mn-couleurs input[type="color"] { width: 3.2rem; height: 2.4rem; min-height: 0; padding: 3px; cursor: pointer; }
+.mn-boutons { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: .9rem 0 0; }
+.mn-boutons input[type="text"] { flex: 1 1 12rem; min-width: 0; }
+.mn .bb-btn { font-size: 1.08rem; }
+.mn-themes { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: .6rem; }
+.mn-themes span { display: inline-flex; align-items: center; }
+.mn .mn-themes .mn-oter { padding: .5rem; min-height: 2.75rem; background: none; border: 0; box-shadow: none; color: var(--encre); font: 1.3rem/1 var(--bb-texte); cursor: pointer; }
+.mn .mn-themes .mn-oter:hover { color: var(--sang); }
+/* La signature : discrète… et cliquable cinq fois (secrets-monde.js). */
+.mn-signature { margin-top: auto; padding: 1.6rem .6rem 0; font: italic .95rem var(--bb-texte); color: var(--encre); opacity: .6; cursor: default; user-select: none; }
+
+@media (max-width: 720px) {
+    .mn { width: 100vw; border-right: 0; grid-template-columns: 1fr; }
+    .mn-tete { padding: .8rem 1rem .4rem; }
+    .mn-liste { padding: .2rem 1rem 1.2rem; }
+    .mn-liste button { min-height: 3.2rem; font-size: 1.2rem; }
+    .mn-liste button.is-on { border-left-color: transparent; background: none; color: var(--encre); }
+    .mn-page { padding: .2rem 1rem 2rem; border-left: 0; }
+    .mn[data-vue="liste"] .mn-page, .mn[data-vue="rubrique"] .mn-liste, .mn[data-vue="rubrique"] .mn-tete > h2 { display: none; }
+    .mn[data-vue="rubrique"] .mn-retour { display: inline-block; }
+    .mn-cartes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+}
+@media (max-width: 460px) {
+    .mn-couleurs { grid-template-columns: 1fr; }
+    .mn-ligne:has(> .mn-choix) { flex-direction: column; align-items: stretch; gap: .5rem; }
+    .mn-ligne .mn-choix button { flex: 1; padding: .3rem .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mn, .mn-voile { animation: none; } }

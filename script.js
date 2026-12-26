@@ -420,7 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const settingsDropdown = document.getElementById('settings-dropdown');
     if (btnSettingsToggle && settingsDropdown) {
         btnSettingsToggle.addEventListener('click', (e) => { e.stopPropagation(); settingsDropdown.classList.toggle('hidden'); });
-        document.addEventListener('click', (e) => { if (!settingsDropdown.classList.contains('hidden') && !e.target.closest('.settings-container')) { settingsDropdown.classList.add('hidden'); } });
     }
 
     // Bouton ⌨️ du menu ☰ : ouvre l'éditeur de raccourcis de la fiche.
@@ -461,9 +460,9 @@ document.addEventListener('DOMContentLoaded', () => {
     applySavedBackground();
     window.applySavedBackground = applySavedBackground;
 
-    const btnChangeBg = document.getElementById('btn-change-bg'); if(btnChangeBg && bgInput) { btnChangeBg.addEventListener('click', () => { bgInput.click(); if(settingsDropdown) settingsDropdown.classList.add('hidden'); }); }
-    if(bgInput) { bgInput.addEventListener('change', (e) => { const file = e.target.files[0]; if(!file || !file.type.startsWith('image/')) return; const reader = new FileReader(); reader.onload = (event) => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'); const MAX_WIDTH = 1920; let width = img.width; let height = img.height; if(width > MAX_WIDTH) { height = Math.round((height * MAX_WIDTH) / width); width = MAX_WIDTH; } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); try { DB.set(CUSTOM_BG_KEY, canvas.toDataURL('image/jpeg', 0.7)); applySavedBackground(); } catch (err) { window.Dialogue.informer({ titre: 'Image trop lourde', message: "Même réduite, cette image ne tient pas dans la mémoire du navigateur. Essaie une image plus petite.", type: 'erreur' }); } bgInput.value = ''; }; img.src = event.target.result; }; reader.readAsDataURL(file); }); }
-    const btnResetBg = document.getElementById('btn-reset-bg'); if(btnResetBg) { btnResetBg.addEventListener('click', () => { DB.remove(CUSTOM_BG_KEY); applySavedBackground(); if(settingsDropdown) settingsDropdown.classList.add('hidden'); }); }
+    const btnChangeBg = document.getElementById('btn-change-bg'); if(btnChangeBg && bgInput) { btnChangeBg.addEventListener('click', () => { bgInput.click(); }); }
+    if(bgInput) { bgInput.addEventListener('change', (e) => { const file = e.target.files[0]; if(!file || !file.type.startsWith('image/')) return; const reader = new FileReader(); reader.onload = (event) => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'); const MAX_WIDTH = 1920; let width = img.width; let height = img.height; if(width > MAX_WIDTH) { height = Math.round((height * MAX_WIDTH) / width); width = MAX_WIDTH; } canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); try { DB.set(CUSTOM_BG_KEY, canvas.toDataURL('image/jpeg', 0.7)); applySavedBackground(); window.Cosmetics?.maj(); } catch (err) { window.Dialogue.informer({ titre: 'Image trop lourde', message: "Même réduite, cette image ne tient pas dans la mémoire du navigateur. Essaie une image plus petite.", type: 'erreur' }); } bgInput.value = ''; }; img.src = event.target.result; }; reader.readAsDataURL(file); }); }
+    const btnResetBg = document.getElementById('btn-reset-bg'); if(btnResetBg) { btnResetBg.addEventListener('click', () => { DB.remove(CUSTOM_BG_KEY); applySavedBackground(); window.Cosmetics?.maj(); }); }
 
     const btnGoHome = document.getElementById('btn-go-home'); if(btnGoHome) btnGoHome.addEventListener('click', () => { DB.remove('dnd-active-char'); rechargerApresEnvoi(); });
 
@@ -7685,7 +7684,7 @@ document.addEventListener('DOMContentLoaded', () => {
             entries.sort((a, b) => (b.atk.pinned ? 1 : 0) - (a.atk.pinned ? 1 : 0));
             if(entries.length === 0) {
                 list.innerHTML = `<div class="compact-empty">Aucune arme pour l'instant.<br>
-                    <small>« ➕ Ajouter » ci-dessus — ou menu ☰ → Aide → « Remplir mes armes ».</small></div>`;
+                    <small>« ➕ Ajouter » ci-dessus — ou menu ☰ → Aide et infos.</small></div>`;
                 return;
             }
 
@@ -8853,7 +8852,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if(entries.length === 0) {
                 listEl.innerHTML = `<div class="compact-empty">${inventory.length === 0
-                    ? 'Sac vide.<br><small>Tape un nom dans la ligne ci-dessus — ou menu ☰ → Aide → « Découvrir la fiche ».</small>'
+                    ? 'Sac vide.<br><small>Tape un nom dans la ligne ci-dessus — ou menu ☰ → Aide et infos → « Découvrir la fiche ».</small>'
                     : (needle ? 'Aucun objet ne correspond à « ' + escAb(invSearch) + ' ».' : 'Aucun objet dans cet onglet.')}</div>`;
             } else {
                 listEl.innerHTML = entries.map(({ item, index }) => {
@@ -9830,6 +9829,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // fiche et le suit d’un appareil à l’autre (edition.js). Changer d’édition
         // n’efface RIEN de ce qui est saisi : seules les règles appliquées
         // changent, et les bottes d’armes cessent d’être affichées hors 2024.
+        const nomEdition = (ed) => ed === '2024' ? '5.5e' : '5e';
         function majMenuEdition() {
             const boite = document.getElementById('menu-edition-box');
             if (!boite || !window.Edition) return;
@@ -9840,9 +9840,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.setAttribute('aria-checked', on ? 'true' : 'false');
             });
             const note = document.getElementById('menu-edition-hint');
-            if (note && !window.Edition.choisie()) {
-                note.textContent = 'Cette fiche a été créée avant le choix d’édition : elle suit les règles '
-                    + ed + '. Choisis pour la fixer.';
+            if (note) {
+                note.textContent = window.Edition.choisie() ? 'Montée de niveau, recherche et impression les suivent.' : 'Ce personnage date d’avant le choix d’édition : il suit la '
+                    + nomEdition(ed) + '. Choisis pour la fixer.';
             }
         }
         document.addEventListener('click', (e) => {
@@ -9850,15 +9850,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const ed = b.dataset.edition, avant = window.Edition.active();
             if (ed === avant && window.Edition.choisie()) return;
             window.Dialogue.confirmer({
-                titre: 'Passer aux règles ' + ed + ' ?',
+                titre: 'Passer en ' + nomEdition(ed) + ' ?',
                 message: 'Rien n’est effacé sur ta fiche. Ce qui change : les tables de montée de niveau, '
                        + 'les fiches de règles consultées, l’impression'
                        + (ed === '2024' ? ' — et les bottes d’armes réapparaissent.'
                                         : ' — et les bottes d’armes cessent d’être affichées, sans être perdues.'),
-                confirmer: 'Passer en ' + ed, annuler: 'Garder ' + avant, icone: '📜'
+                confirmer: 'Passer en ' + nomEdition(ed), annuler: 'Garder la ' + nomEdition(avant)
             }).then(ok => {
                 if (!ok || !window.Edition.definir(ed)) return;
-                window.showAppToast('📜 Cette fiche suit désormais les règles ' + ed, 'reussite');
+                window.showAppToast('Ce personnage suit maintenant la ' + nomEdition(ed), 'reussite');
             });
         });
         document.addEventListener('edition:change', () => { majMenuEdition(); renderAttacks(); });

@@ -1513,7 +1513,7 @@
     }
 
     STYLES.push({
-        id: 'explorateur', nom: '🧭 Explorateur', exploit: 'decouverte-1', entete: 'EXPLORATEUR DE LA FICHE', sceau: 'Trois thèmes découverts', indice: 'Menu ☰ → Aide & raccourcis → Découvrir la fiche.',
+        id: 'explorateur', nom: '🧭 Explorateur', exploit: 'decouverte-1', entete: 'EXPLORATEUR DE LA FICHE', sceau: 'Trois thèmes découverts', indice: 'Menu ☰ → Aide et infos → Découvrir la fiche.',
         palette: { fondA: [22, 52, 58], fondB: [4, 12, 16], or: [214, 190, 120], encre: [240, 234, 214], primaire: [40, 110, 118] },
         fond(ctx, T) {
             const { W, H, PX, PY, PR } = T;

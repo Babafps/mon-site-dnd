@@ -32,6 +32,7 @@
     <meta name="apple-mobile-web-app-title" content="Bones &amp; Blades">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="style-modele.css">
+    <link rel="stylesheet" href="style-menu.css">
     <link rel="stylesheet" href="style-vitrine.css">
     <link rel="stylesheet" href="style-connexion.css">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Lora:ital,wght@0,400;0,700;1,400&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
@@ -485,124 +486,143 @@
 
 <div id="concentration-glow" class="hidden no-print"></div>
 
-<div class="settings-container no-print">
-    <button id="btn-settings-toggle" class="btn-icon btn-hamburger" title="Menu" aria-label="Ouvrir le menu" aria-controls="settings-dropdown" aria-expanded="false">☰</button>
-    <div class="menu-scrim hidden" data-menu-close aria-hidden="true"></div>
-    <div id="settings-dropdown" class="settings-dropdown hidden" role="dialog" aria-label="Menu des options">
-        <div class="menu-head">
-            <span class="menu-head-seal" aria-hidden="true">✦</span>
-            <div class="menu-head-txt"><b>Options</b><span>Bones &amp; Blades</span></div>
-            <button type="button" class="menu-close" data-menu-close aria-label="Fermer le menu">✕</button>
-        </div>
+<div class="settings-container bb no-print">
+    <button type="button" id="btn-settings-toggle" class="mn-ouvrir" data-dessin="menu" title="Options" aria-label="Ouvrir les options" aria-controls="settings-dropdown" aria-expanded="false"></button>
+    <div class="mn-voile hidden" data-menu-close aria-hidden="true"></div>
+    <div id="settings-dropdown" class="mn hidden" role="dialog" aria-label="Options" data-vue="liste">
+        <header class="mn-tete">
+            <button type="button" class="bb-lien mn-retour">← Options</button>
+            <h2>Options</h2>
+            <button type="button" class="mn-fermer" data-dessin="fermer" data-menu-close aria-label="Fermer les options"></button>
+        </header>
 
-        <details class="menu-cat" data-cat="fiche">
-            <summary><span class="menu-ico" aria-hidden="true">🧩</span><span class="menu-cat-txt"><b>Ma fiche</b><small>Carte de héros, boutons flottants</small></span></summary>
-            <div class="menu-cat-body">
-                <button type="button" id="btn-menu-hero-card" class="btn-menu-item">🃏 Créer ma carte de héros</button>
-                <button type="button" id="btn-menu-seance" class="btn-menu-item">📅 Prochaine séance</button>
+        <nav class="mn-liste" aria-label="Rubriques">
+            <button type="button" data-rubrique="perso" data-dessin="perso">Ce personnage</button>
+            <button type="button" data-rubrique="affichage" data-dessin="affichage">Affichage</button>
+            <button type="button" data-rubrique="couleurs" data-dessin="couleurs">Fond et couleurs</button>
+            <button type="button" data-rubrique="des" data-dessin="des">Dés et cadres</button>
+            <button type="button" data-rubrique="sauvegardes" data-dessin="coffre">Sauvegardes</button>
+            <button type="button" data-rubrique="aide" data-dessin="aide">Aide et infos</button>
+            <button type="button" data-rubrique="compte" data-dessin="compte">Mon compte</button>
+            <h3>Aller à</h3>
+            <button type="button" data-aller="regles" data-dessin="livre">Règles du jeu</button>
+            <button type="button" data-aller="contenu" data-dessin="plume">Mon contenu</button>
+            <button type="button" id="btn-menu-trophees" data-communaute="trophees" data-dessin="trophee">Salle des trophées</button>
+            <div id="menu-signature" class="mn-signature">Bones &amp; Blades, forgé dé après dé</div>
+        </nav>
+
+        <div class="mn-page">
+            <section id="mn-perso" class="mn-rubrique" hidden>
+                <h2 id="mn-nom">Ce personnage</h2>
                 <div id="menu-edition-box">
-                    <span class="menu-label">Édition des règles</span>
-                    <div class="menu-eds" role="radiogroup" aria-label="Édition des règles de ce personnage">
-                        <button type="button" class="menu-ed" data-edition="2014" role="radio" aria-checked="false">Règles 2014</button>
-                        <button type="button" class="menu-ed" data-edition="2024" role="radio" aria-checked="false">Règles 2024</button>
+                    <div class="mn-ligne">
+                        <span>Ses règles<small id="menu-edition-hint">Montée de niveau, recherche et impression les suivent.</small></span>
+                        <span class="mn-choix" role="radiogroup" aria-label="Édition des règles de ce personnage">
+                            <button type="button" class="menu-ed" data-edition="2014" role="radio" aria-checked="false">5e</button>
+                            <button type="button" class="menu-ed" data-edition="2024" role="radio" aria-checked="false">5.5e</button>
+                        </span>
                     </div>
-                    <p class="menu-hint" id="menu-edition-hint">Elle vaut pour ce personnage : montée de niveau, loupe, recherche, impression et bottes d’armes la suivent.</p>
                 </div>
-                <label class="toggle-label menu-toggle" title="Chaque état actif dessine son propre effet à l’écran. Ils se cumulent, et cet interrupteur les éteint tous."><input type="checkbox" data-fx-etats checked> <span>💥 Effets d’état à l’écran</span></label>
-                <p class="menu-hint">Cœurs roses du Charmé, givre du Paralysé, chaînes de l’Entravé… Le même réglage se trouve aussi dans « Apparence ».</p>
-                <div class="player-only-setting menu-layout-note">
-                    <span class="menu-chip">📜 Disposition classique</span>
-                    <p class="menu-hint">Sur téléphone, la fiche passe seule en affichage mobile, avec une navigation en bas d’écran.</p>
+                <button type="button" id="btn-menu-seance" class="mn-ligne mn-action"><span>Prochaine séance<small>La date de votre prochaine partie</small></span></button>
+                <button type="button" id="btn-menu-hero-card" class="mn-ligne mn-action"><span>Carte de héros<small>Son portrait en carte à collectionner</small></span></button>
+                <button type="button" id="btn-pj-wizard-replay" class="mn-ligne mn-action"><span>Refaire la création pas à pas<small>Nom, classe, origine, caractéristiques</small></span></button>
+                <button type="button" id="btn-shortcuts" class="mn-ligne mn-action"><span>Raccourcis clavier<small>Voir et changer les touches</small></span></button>
+                <h3>Imprimer</h3>
+                <button type="button" id="btn-export-pdf" class="mn-ligne mn-action" data-menu-close><span>La fiche<small>Sur papier, ou enregistrée en PDF</small></span></button>
+                <button type="button" id="btn-cartes-sorts" class="mn-ligne mn-action" data-menu-close><span>Les cartes de sorts</span></button>
+            </section>
+
+            <section id="mn-affichage" class="mn-rubrique" hidden>
+                <h2>Affichage</h2>
+                <div class="mn-ligne">
+                    <span>Thème<small id="menu-theme-hint">Auto suit le réglage de ton appareil.</small></span>
+                    <span class="mn-choix menu-themes" role="radiogroup" aria-label="Thème">
+                        <button type="button" data-theme-mode="clair" role="radio" aria-checked="false">Papier</button>
+                        <button type="button" data-theme-mode="sombre" role="radio" aria-checked="false">Cuir</button>
+                        <button type="button" data-theme-mode="auto" role="radio" aria-checked="false">Auto</button>
+                    </span>
                 </div>
-                <label class="toggle-label menu-toggle"><input type="checkbox" id="toggle-floating-dice" checked> <span>🎲 Bouton dés</span></label>
-                <label class="toggle-label menu-toggle hidden" id="menu-vibration" title="Le téléphone vibre quand un d20 donne un 20 ou un 1 naturel. Réglage propre à cet appareil."><input type="checkbox" data-vibration checked> <span>📳 Vibrer sur un 20 ou un 1</span></label>
-                <label class="toggle-label menu-toggle"><input type="checkbox" id="toggle-search-btn" checked> <span>🔍 Bouton recherche</span></label>
-            </div>
-        </details>
-
-        <details class="menu-cat" data-cat="apparence">
-            <summary><span class="menu-ico" aria-hidden="true">🎨</span><span class="menu-cat-txt"><b>Apparence</b><small>Mode nuit, lecture, couleurs, fond</small></span></summary>
-            <div class="menu-cat-body">
-                <span class="menu-label" id="menu-theme-label">🌙 Mode nuit</span>
-                <div class="menu-eds menu-themes" role="radiogroup" aria-labelledby="menu-theme-label">
-                    <button type="button" class="menu-ed" data-theme-mode="clair" role="radio" aria-checked="false">Clair</button>
-                    <button type="button" class="menu-ed" data-theme-mode="sombre" role="radio" aria-checked="false">Sombre</button>
-                    <button type="button" class="menu-ed" data-theme-mode="auto" role="radio" aria-checked="false">Auto</button>
+                <div class="mn-ligne">
+                    <span>Taille du texte</span>
+                    <span class="mn-choix menu-tailles" role="radiogroup" aria-label="Taille du texte">
+                        <button type="button" data-taille="90" role="radio" aria-checked="false">Petit</button>
+                        <button type="button" data-taille="100" role="radio" aria-checked="false">Normal</button>
+                        <button type="button" data-taille="115" role="radio" aria-checked="false">Grand</button>
+                        <button type="button" data-taille="130" role="radio" aria-checked="false">Énorme</button>
+                    </span>
                 </div>
-                <p class="menu-hint" id="menu-theme-hint">Auto suit le réglage de ton appareil, même quand il change.</p>
-                <span class="menu-label">Confort de lecture</span>
-                <label class="menu-range" for="confort-texte"><span>Taille du texte</span><output id="confort-texte-val" for="confort-texte">100 %</output></label>
-                <input type="range" id="confort-texte" min="90" max="130" step="5" value="100" aria-describedby="confort-hint">
-                <label class="toggle-label menu-toggle"><input type="checkbox" id="confort-dyslexie"> <span>🔤 Police adaptée à la dyslexie</span></label>
-                <p class="menu-hint" id="confort-hint">Réglés pour cet appareil. Les cartes de héros et l’impression ne changent pas.</p>
-                <label class="toggle-label menu-toggle" title="Chaque état actif dessine son propre effet à l'écran : cœurs roses du Charmé, givre du Paralysé, chaînes de l'Entravé… Ils se cumulent."><input type="checkbox" id="toggle-status-fx" checked> <span>💥 Effets d'état à l'écran</span></label>
-                <span class="menu-label">Couleurs</span>
-                <div class="menu-colors">
-                    <div class="menu-color"><label for="color-primary">Principale</label><input type="color" id="color-primary" value="#7A2828" class="color-picker"></div>
-                    <div class="menu-color"><label for="color-accent">Accent</label><input type="color" id="color-accent" value="#C49B35" class="color-picker"></div>
-                    <div class="menu-color"><label for="color-sheet-bg">Fond de la fiche</label><input type="color" id="color-sheet-bg" value="#FAF3E0" class="color-picker"></div>
-                    <div class="menu-color"><label for="color-widget-bg">Fond des blocs</label><input type="color" id="color-widget-bg" value="#FFFFFF" class="color-picker"></div>
-                    <div class="menu-color"><label for="color-concentration">Concentration</label><input type="color" id="color-concentration" value="#2980b9" class="color-picker"></div>
+                <label class="mn-ligne"><span>Police pour la dyslexie<small>Des lettres plus faciles à distinguer</small></span><input type="checkbox" id="confort-dyslexie"></label>
+                <h3>Sur la fiche</h3>
+                <label class="mn-ligne"><span>Effets des états<small>Givre du Paralysé, chaînes de l’Entravé…</small></span><input type="checkbox" id="toggle-status-fx" checked></label>
+                <label class="mn-ligne"><span>Bouton des dés</span><input type="checkbox" id="toggle-floating-dice" checked></label>
+                <label class="mn-ligne"><span>Bouton de recherche</span><input type="checkbox" id="toggle-search-btn" checked></label>
+                <label class="mn-ligne hidden" id="menu-vibration"><span>Vibrer sur un 20 ou un 1</span><input type="checkbox" data-vibration checked></label>
+                <p class="mn-aide">Ces réglages ne valent que pour cet appareil.</p>
+            </section>
+
+            <section id="mn-couleurs" class="mn-rubrique" hidden>
+                <h2>Fond et couleurs</h2>
+                <h3>Le fond du site</h3>
+                <div id="deco-fonds" class="mn-cartes"></div>
+                <div class="mn-boutons">
+                    <button type="button" id="btn-change-bg" class="bb-btn">Mettre une image à moi</button>
+                    <button type="button" id="btn-reset-bg" class="bb-lien" hidden>Retirer l’image</button>
+                    <input type="file" id="bg-file-input" accept="image/*" class="hidden">
                 </div>
-                <button type="button" id="btn-reset-theme" class="btn-menu-item menu-quiet">↺ Réinitialiser les couleurs</button>
-                <span class="menu-label">Image de fond</span>
-                <div class="menu-pair">
-                    <button type="button" id="btn-change-bg" class="btn-menu-item">🖼️ Changer</button>
-                    <button type="button" id="btn-reset-bg" class="btn-menu-item menu-quiet">↺ Retirer</button>
+                <h3>Les couleurs de la fiche</h3>
+                <div id="deco-palettes" class="mn-cartes"></div>
+                <h3>Les régler une par une</h3>
+                <div class="mn-couleurs">
+                    <label class="mn-ligne"><span>Principale</span><input type="color" id="color-primary" value="#7A2828" class="color-picker"></label>
+                    <label class="mn-ligne"><span>Dorures</span><input type="color" id="color-accent" value="#C49B35" class="color-picker"></label>
+                    <label class="mn-ligne"><span>Fond de la fiche</span><input type="color" id="color-sheet-bg" value="#FAF3E0" class="color-picker"></label>
+                    <label class="mn-ligne"><span>Fond des blocs</span><input type="color" id="color-widget-bg" value="#FFFFFF" class="color-picker"></label>
+                    <label class="mn-ligne"><span>Concentration</span><input type="color" id="color-concentration" value="#2980b9" class="color-picker"></label>
                 </div>
-                <input type="file" id="bg-file-input" accept="image/*" class="hidden">
-            </div>
-        </details>
+                <form id="deco-garder" class="mn-boutons">
+                    <input type="text" id="deco-nom" maxlength="40" placeholder="Nom de ton mélange" aria-label="Nom de ton mélange" autocomplete="off">
+                    <button type="submit" class="bb-btn">Garder ces couleurs</button>
+                    <button type="button" id="btn-reset-theme" class="bb-lien">Couleurs d’origine</button>
+                </form>
+                <div id="deco-themes" class="mn-themes"></div>
+            </section>
 
-        <details class="menu-cat" data-cat="sauvegardes">
-            <summary><span class="menu-ico" aria-hidden="true">💾</span><span class="menu-cat-txt"><b>Sauvegardes</b><small>Exporter, importer, imprimer</small></span></summary>
-            <div class="menu-cat-body">
-                <button type="button" id="btn-export-char" class="btn-menu-item" data-io-tab="export">🪪 Exporter cette fiche</button>
-                <button type="button" id="btn-import-char" class="btn-menu-item" data-io-tab="import">📤 Importer une fiche</button>
-                <button type="button" id="btn-export-pdf" class="btn-menu-item">🖨️ Enregistrer en PDF</button>
-                <button type="button" id="btn-cartes-sorts" class="btn-menu-item">🃏 Cartes de sorts à imprimer</button>
-                <p class="menu-hint">La sauvegarde complète emporte tous tes personnages et ton contenu personnel.</p>
-                <button type="button" id="btn-backup-export" class="btn-menu-item">🛟 Sauvegarde complète</button>
-                <label class="btn-menu-item menu-file">♻️ Restaurer une sauvegarde <input type="file" id="backup-import-input" accept=".json" class="hidden"></label>
-            </div>
-        </details>
+            <section id="mn-des" class="mn-rubrique" hidden>
+                <h2>Dés et cadres</h2>
+                <h3>La matière des dés</h3>
+                <div id="deco-des" class="mn-cartes"></div>
+                <h3>Autour du portrait</h3>
+                <div id="deco-cadre-portrait" class="mn-cartes"></div>
+                <h3>Autour de la fiche</h3>
+                <div id="deco-cadre-fiche" class="mn-cartes"></div>
+            </section>
 
-        <details class="menu-cat" data-cat="aide">
-            <summary><span class="menu-ico" aria-hidden="true">🎓</span><span class="menu-cat-txt"><b>Aide &amp; raccourcis</b><small>Découverte, assistant, clavier</small></span></summary>
-            <div class="menu-cat-body menu-help">
-                <button type="button" id="btn-discover" class="menu-tile" data-discover>
-                    <span class="menu-tile-ico" aria-hidden="true">🧭</span>
-                    <span class="menu-tile-txt"><b>Découvrir la fiche</b><small>Visite intégrale ou par thème · 2 cartes de héros à gagner</small></span>
-                </button>
-                <button type="button" id="btn-pj-wizard-replay" class="menu-tile">
-                    <span class="menu-tile-ico" aria-hidden="true">✨</span>
-                    <span class="menu-tile-txt"><b>Relancer l’assistant de création</b><small>Nom, classe, origine, caractéristiques… pas à pas</small></span>
-                </button>
-                <button type="button" id="btn-shortcuts" class="menu-tile">
-                    <span class="menu-tile-ico" aria-hidden="true">⌨️</span>
-                    <span class="menu-tile-txt"><b>Raccourcis clavier</b><small>Voir et personnaliser les touches</small></span>
-                </button>
-            </div>
-        </details>
+            <section id="mn-sauvegardes" class="mn-rubrique" hidden>
+                <h2>Sauvegardes</h2>
+                <h3>Un personnage</h3>
+                <button type="button" id="btn-export-char" class="mn-ligne mn-action" data-io-tab="export"><span>Exporter une fiche<small>Pour la donner à quelqu’un ou la garder de côté</small></span></button>
+                <button type="button" id="btn-import-char" class="mn-ligne mn-action" data-io-tab="import"><span>Importer une fiche</span></button>
+                <h3>Tout d’un coup</h3>
+                <button type="button" id="btn-backup-export" class="mn-ligne mn-action"><span>Tout sauvegarder<small>Tous tes personnages et ton contenu, dans un fichier</small></span></button>
+                <label class="mn-ligne mn-action"><span>Restaurer une sauvegarde<small>Remplace tout ce qui est sur cet appareil</small></span><input type="file" id="backup-import-input" accept=".json" class="hidden"></label>
+            </section>
 
-        <details class="menu-cat" data-cat="communaute">
-            <summary><span class="menu-ico" aria-hidden="true">🏆</span><span class="menu-cat-txt"><b>Trophées &amp; communauté</b><small>Secrets, défi du mois, parrainage, cimetière</small></span></summary>
-            <div class="menu-cat-body menu-help">
-                <button type="button" id="btn-menu-trophees" class="menu-tile" data-communaute="trophees">
-                    <span class="menu-tile-ico" aria-hidden="true">🏆</span>
-                    <span class="menu-tile-txt"><b>Salle des trophées</b><small>Secrets trouvés, défi du mois, compteurs</small></span>
-                </button>
-            </div>
-        </details>
+            <section id="mn-aide" class="mn-rubrique" hidden>
+                <h2>Aide et infos</h2>
+                <button type="button" id="btn-discover" class="mn-ligne mn-action" data-discover><span>Découvrir la fiche<small>Une visite entière ou par thème, avec 2 cartes de héros à gagner</small></span></button>
+                <h3>Informations légales</h3>
+                <button type="button" class="mn-ligne mn-action" data-legal-open="mentions"><span>Qui fait ce site</span></button>
+                <button type="button" class="mn-ligne mn-action" data-legal-open="confidentialite"><span>Ce que deviennent tes données</span></button>
+                <button type="button" class="mn-ligne mn-action" data-legal-open="cgu"><span>Conditions d’utilisation</span></button>
+            </section>
 
-        <details class="menu-cat" data-cat="compte">
-            <summary><span class="menu-ico" aria-hidden="true">👤</span><span class="menu-cat-txt"><b>Compte</b><small>Connexion</small></span></summary>
-            <div class="menu-cat-body">
-                <div id="auth-user-display" class="menu-user"></div>
-                <button type="button" id="btn-signout" class="btn-menu-item menu-danger">🚪 Se déconnecter</button>
-            </div>
-        </details>
-        <div id="menu-signature" class="menu-signature">Bones &amp; Blades · forgé dé après dé</div>
+            <section id="mn-compte" class="mn-rubrique" hidden>
+                <h2>Mon compte</h2>
+                <div class="mn-ligne"><span>Connecté avec<small id="auth-user-display"></small></span></div>
+                <button type="button" id="btn-mes-donnees" class="mn-ligne mn-action"><span>Télécharger mes données<small>Tout ce que le site garde sur toi, dans un fichier</small></span></button>
+                <div class="mn-boutons"><button type="button" id="btn-signout" class="bb-btn">Se déconnecter</button></div>
+            </section>
+        </div>
     </div>
 </div>
 
