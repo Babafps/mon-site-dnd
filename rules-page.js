@@ -1,31 +1,65 @@
 // =====================================================
-// Page Règles — consultation de tout le SRD, dans l'esprit d'AideDD.
+// rules-page.js — l'écran des règles
 //
-// Écran à part entière (#rules-screen), affiché par window.navTo comme
-// l'accueil et la fiche : on reste en page unique. Le rendu des fiches est
-// celui de SRD.renderEntry, partagé avec la loupe de la fiche de personnage.
-//
-// Parcours : accueil → « Règles » (1 clic) → catégorie → entrée (2 clics).
-// Sur les grosses catégories, des filtres combinables et une vue tableau
-// triable évitent de faire défiler trois cents entrées.
+// Deux parties : « Les règles » (un sommaire de livre, puis des pages à lire) et
+// « Monstres, objets, sorts » (des rayons qu'on trie). Écran à part entière
+// (#rules-screen), affiché par window.navTo comme l'accueil et la fiche.
+// Le rangement des règles vient de regles-livre.js, le tri de regles-rayons.js,
+// et le texte d'une fiche de SRD.renderEntry, partagé avec la loupe de la fiche.
 // =====================================================
 (function () {
     'use strict';
-
-    let built = false;
-    let currentCat = null;
-    let listeCourante = null;   // 'favoris' | 'recents' quand l'une de ces listes est affichée
-    let currentList = [];       // entrées de l'index pour la catégorie courante
-    let rulesTrail = [];        // fil d'Ariane dans l'arbre des règles
-    let lastScreen = 'home-screen';
-    let meta = {};              // id -> champs filtrables de la catégorie courante
-    let metaCat = null;
-    const filters = {};         // catégorie -> {clé: valeur}
-    let viewMode = 'list';      // 'list' | 'table'
-    let sortBy = { key: 'name', dir: 1 };
-
+    const { plat } = window.ReglesLivre, { RAYONS, ORDRE } = window.ReglesRayons;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => window.SRD.esc(s);
+    const telephone = () => window.matchMedia('(max-width: 860px)').matches;
+    const nomRayon = (cat) => window.SRD.categoryLabel(cat);
+
+    let built = false, lastScreen = 'home-screen';
+    let vue = { v: 'sommaire' };   // ce qui est affiché : { v: sommaire | theme | regle | rayon | fiche | listes | cherche, … }
+    let L = null, etats = [];      // le livre de l'édition lue, et ses états
+    let tour = 0;                  // la dernière page demandée gagne
+    let perime = false;            // « Mon contenu » a changé pendant qu'on était ailleurs
+
+    // ---------- Retour en arrière ----------
+    // Chaque page ouverte est notée dans l'historique du navigateur : sa flèche
+    // « retour » (ou le geste du téléphone) rend la page d'avant, à la même hauteur.
+    // `jeton` écarte les notes laissées par la page avant un rechargement.
+    const jeton = Date.now();
+    const note = () => { const r = history.state && history.state.regles; return r && r.jeton === jeton ? r : null; };
+    const hauteurs = () => [$('rules-screen').scrollTop, window.scrollY];
+    const remonter = (h) => { $('rules-screen').scrollTop = h ? h[0] : 0; window.scrollTo(0, h ? h[1] : 0); };
+    const renoter = (plus) => { const r = note(); if (r) history.replaceState({ regles: Object.assign({}, r, plus) }, ''); };
+    function noter(suite) {
+        const ici = note();
+        renoter({ haut: hauteurs(), vue });
+        history.pushState({ regles: Object.assign({ jeton, n: (ici ? ici.n : 0) + 1, ed: window.SRD.getEdition() }, suite) }, '');
+    }
+    const page = (v) => [v.v, v.id, v.sous, v.cat, v.q].join('|');       // la même page, ou une autre ?
+    /** Ouvre une page et la note. */
+    async function aller(v) {
+        noter({ vue: v });
+        await afficher(v);
+        if (vue === v && !v.sous) remonter();
+    }
+    window.addEventListener('popstate', async () => {
+        if (!built) return;
+        const r = note(), visible = !$('rules-screen').classList.contains('hidden');
+        if (r && r.contenu) { if ($('homebrew-screen')) window.navTo('homebrew-screen'); }
+        else if (r) {
+            window.navTo('rules-screen');
+            if (r.ed === window.SRD.getEdition() && page(r.vue) === page(vue)) { if (r.etat) montrerMemo(r.etat); else cacherMemo(); return; }
+            lireEnEdition(r.ed);
+            await afficher(r.vue, true);
+            if (vue === r.vue) remonter(r.haut);
+        }
+        else if (visible) window.navTo(lastScreen);
+    });
+    function versContenu(type, action, id) {
+        if (!window.Homebrew) return;
+        noter({ contenu: true });
+        window.Homebrew.open('rules-screen', type, action, id);
+    }
 
     // ---------- Favoris et fiches consultées (LOT 6.5) ----------
     // Deux listes par appareil, hors personnage : l'étoile d'une fiche (page
@@ -82,559 +116,439 @@
         b.setAttribute('aria-label', libelle);
         b.title = libelle;
         b.textContent = on ? '★' : '☆';
-        if (window.showAppToast) window.showAppToast(on ? '★ Fiche ajoutée à tes favoris' : '☆ Fiche retirée de tes favoris', 'info');
-        const ecran = document.getElementById('rules-screen');
-        if (listeCourante === 'favoris' && ecran && !ecran.classList.contains('hidden')) ouvrirListe('favoris');
+        if (window.showAppToast) window.showAppToast(on ? 'Ajouté à tes favoris' : 'Retiré de tes favoris', 'info');
     });
 
-    // ---------- Libellés ----------
-    // Les données gardent les identifiants anglais (communs à toutes les
-    // langues) ; l'affichage, lui, doit être français.
-    const SCHOOL_FR = {
-        abjuration: 'Abjuration', conjuration: 'Invocation', divination: 'Divination',
-        enchantment: 'Enchantement', evocation: 'Évocation', illusion: 'Illusion',
-        necromancy: 'Nécromancie', transmutation: 'Transmutation'
-    };
-    const CLASS_FR = {
-        barbarian: 'Barbare', bard: 'Barde', cleric: 'Clerc', druid: 'Druide',
-        fighter: 'Guerrier', monk: 'Moine', paladin: 'Paladin', ranger: 'Rôdeur',
-        rogue: 'Roublard', sorcerer: 'Ensorceleur', warlock: 'Occultiste', wizard: 'Magicien'
-    };
-    const SIZE_FR = { TP: 'Très petite', P: 'Petite', M: 'Moyenne', G: 'Grande',
-                      TG: 'Très grande', Gig: 'Gigantesque' };
-    const EQUIP_FR = {
-        'adventuring-gear': 'Matériel d’aventurier', tools: 'Outils', weapon: 'Armes',
-        armor: 'Armures', 'mounts-and-vehicles': 'Montures et véhicules'
-    };
-
-    // ---------- Filtres proposés, par catégorie ----------
-    // `get` extrait la valeur d'une entrée complète ; `label` l'habille.
-    // Le SRD garde les identifiants anglais (`evocation`) ; une entrée perso est
-    // saisie en français (`Évocation`). Sans cette remise au même dénominateur,
-    // le filtre proposerait deux fois « Évocation ».
-    const SCHOOL_KEY = Object.fromEntries(
-        Object.entries(SCHOOL_FR).map(([id, fr]) => [window.SRD.fold(fr), id]));
-    const schoolOf = (e) => SCHOOL_KEY[window.SRD.fold(e.school)] || e.school;
-
-    const FILTERS = {
-        spells: [
-            { k: 'level', label: 'Niveau', get: e => e.level,
-              label_of: v => Number(v) === 0 ? 'Sort mineur' : 'Niveau ' + v,
-              sort: (a, b) => a - b },
-            { k: 'school', label: 'École', get: schoolOf, label_of: v => SCHOOL_FR[v] || v },
-            { k: 'class', label: 'Classe', multi: true, get: e => e.classes || [],
-              label_of: v => CLASS_FR[v] || v }
-        ],
-        monsters: [
-            { k: 'cr', label: 'Facteur de puissance', get: e => e.cr,
-              label_of: (v, e) => 'FP ' + ((e && e.cr_display) || crLabel(v)), sort: (a, b) => a - b },
-            { k: 'type', label: 'Type', get: e => capital(e.type) },
-            { k: 'size', label: 'Taille', get: e => e.size, label_of: v => SIZE_FR[v] || v }
-        ],
-        'magic-items': [
-            { k: 'kind', label: 'Type', get: e => String(e.type || '').split(' (')[0] },
-            // « peu courant » (anneau) et « peu courante » (arme) : une seule rareté.
-            { k: 'rarity', label: 'Rareté',
-              get: e => String(e.rarity || '').toLowerCase().replace(/\bcourante\b/g, 'courant'),
-              label_of: (v, e) => capital(e ? e.rarity : v) }
-        ],
-        equipment: [
-            { k: 'category', label: 'Catégorie', get: e => e.category || e.type,
-              label_of: v => EQUIP_FR[v] || v }
-        ]
-    };
-
-    // ---------- Colonnes de la vue tableau ----------
-    const TABLES = {
-        spells: [
-            { k: 'name', label: 'Nom', main: true },
-            { k: 'level', label: 'Niveau', val: e => e.level,
-              show: e => Number(e.level) === 0 ? '—' : e.level, num: true },
-            { k: 'school', label: 'École', val: e => SCHOOL_FR[schoolOf(e)] || e.school || '' },
-            { k: 'casting_time', label: 'Incantation', val: e => e.casting_time || '' },
-            { k: 'range', label: 'Portée', val: e => e.range || '' },
-            { k: 'conc', label: 'C/R', val: e => (e.concentration ? 'C' : '') + (e.ritual ? 'R' : ''),
-              title: 'C = concentration · R = rituel' }
-        ],
-        monsters: [
-            { k: 'name', label: 'Nom', main: true },
-            { k: 'cr', label: 'FP', val: e => e.cr, show: e => e.cr_display || crLabel(e.cr), num: true },
-            { k: 'type', label: 'Type', val: e => capital(e.type) || '' },
-            { k: 'size', label: 'Taille', val: e => SIZE_FR[e.size] || e.size || '' },
-            { k: 'ac', label: 'CA', val: e => parseInt(e.ac, 10) || 0, show: e => e.ac, num: true },
-            { k: 'hp', label: 'PV', val: e => parseInt(e.hp, 10) || 0, show: e => e.hp, num: true }
-        ]
-    };
-
-    const capital = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
-    function crLabel(cr) {
-        if (cr === 0.125) return '1/8';
-        if (cr === 0.25) return '1/4';
-        if (cr === 0.5) return '1/2';
-        return String(cr == null ? '' : cr);
-    }
-
-    // ---------- Construction de l'écran (une seule fois) ----------
+    // ---------- L'écran (fabriqué une seule fois) ----------
     function build() {
         if (built) return;
         built = true;
         const scr = document.createElement('div');
         scr.id = 'rules-screen';
         scr.className = 'screen-view hidden';
-        scr.innerHTML = `
-            <div class="rules-wrap">
-                <header class="rules-top">
-                    <button id="rules-back" class="rules-back" type="button">← Retour</button>
-                    <h1>Règles du jeu</h1>
-                    <select id="rules-edition" class="rules-edition" title="Édition des règles"></select>
-                    <button id="rules-homebrew" class="rules-back" type="button"
-                            title="Créer tes classes, sorts, monstres…">✍️ Mon contenu</button>
-                    <input type="search" id="rules-search" placeholder="🔍 Rechercher dans toutes les règles…" autocomplete="off">
-                </header>
-                <nav id="rules-cats" class="rules-cats"></nav>
-                <div id="rules-filters" class="rules-filters hidden"></div>
-                <div class="rules-body" id="rules-body">
-                    <div id="rules-list" class="rules-list"></div>
-                    <article id="rules-detail" class="rules-detail">
-                        <div class="rules-empty">Choisis une catégorie, puis une entrée.</div>
-                    </article>
+        scr.innerHTML = `<div class="bb rg" id="rg">
+            <header class="rg-haut">
+                <button type="button" class="bb-lien" id="rules-back">Quitter</button>
+                <div class="rg-edition" role="group" aria-label="Édition des règles">
+                    <button type="button" data-ed="2014" title="Règles 5e (2014)">5e</button><button type="button" data-ed="2024" title="Règles 5.5e (2024)">5.5e</button>
                 </div>
-                <footer class="rules-foot" id="rules-foot"></footer>
-            </div>`;
+                <div class="rg-outils"><button type="button" class="bb-lien" id="rules-homebrew" title="Tes créations : modifier, exporter">Mon contenu</button><button type="button" class="bb-btn rg-creer" id="rules-import">Importer un pack</button></div>
+            </header>
+            <p class="rg-note" id="rules-ed-note" hidden></p>
+            <div class="rg-cherche"><label for="rules-search">Que cherches-tu ?</label>
+                <input type="search" id="rules-search" placeholder="abri, bougie, loup…" autocomplete="off"></div>
+            <nav class="rg-parties" aria-label="Parties"><a href="#" data-va="sommaire">Les règles</a><a href="#" data-va="rayon">Monstres, objets, sorts</a></nav>
+            <main id="rules-page"></main>
+            <aside class="rg-memo" id="rules-memo" aria-live="polite" hidden></aside>
+            <footer class="rg-pied" id="rules-foot"></footer>
+        </div>`;
         document.body.appendChild(scr);
 
-        // Catégories
-        renderCats();
-        $('rules-cats').addEventListener('click', (e) => {
-            const b = e.target.closest('.rules-cat'); if (!b) return;
-            $('rules-search').value = '';
-            if (b.dataset.liste) ouvrirListe(b.dataset.liste);
-            else openCategory(b.dataset.cat);
+        $('rules-back').addEventListener('click', () => {
+            const r = note();
+            if (r) history.go(-r.n); else window.navTo(lastScreen);   // quitte les règles d'un coup
         });
-
-        $('rules-back').addEventListener('click', () => window.navTo(lastScreen));
-        $('rules-homebrew').addEventListener('click', () => {
-            if (window.Homebrew) window.Homebrew.open('rules-screen');
+        $('rules-homebrew').addEventListener('click', () => versContenu());
+        // Le pack s'ajoute sans quitter les règles, puis on montre le rayon qu'il a rempli.
+        $('rules-import').addEventListener('click', async () => {
+            const r = await window.Packs.choisir();
+            if (!r) return;
+            lireEnEdition(r.ed);
+            if (RAYONS[r.cat]) aller({ v: 'rayon', cat: r.cat }); else afficher(vue, true);
         });
-        initEditionPicker();
+        scr.addEventListener('click', clic);
+        scr.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerMemo(); });
 
-        // Recherche transversale
-        let token = 0;
-        $('rules-search').addEventListener('input', async (e) => {
-            const q = e.target.value.trim();
-            const mine = ++token;
-            if (q.length < 2) { if (currentCat) openCategory(currentCat); else showListMessage('Tape au moins deux lettres.'); return; }
-            const res = await window.SRD.search(q, { limit: 120 });
-            if (mine !== token) return;
-            currentCat = null;
-            listeCourante = null;
-            setFilterBar(null);
-            document.querySelectorAll('.rules-cat.is-on').forEach(b => b.classList.remove('is-on'));
-            renderList(res, `${res.length} résultat${res.length > 1 ? 's' : ''} pour « ${esc(q)} »`);
+        let attente;
+        $('rules-search').addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(chercherTape, 140); });
+        $('rules-page').addEventListener('input', (e) => { if (e.target.id === 'rg-mot') { reglage(vue.cat).mot = e.target.value; dessinerRayon(); } });
+
+        // De retour de « Mon contenu » : sa page sort de l'historique, et l'écran se met à jour.
+        document.addEventListener('screen:change', (e) => {
+            if (e.detail.id !== 'rules-screen') return;
+            const r = note();
+            if (r && r.contenu) history.back();
+            else if (perime) afficher(vue, true);
+            perime = false;
         });
-
-        // Clic sur une entrée de la liste ou d'une ligne de tableau
-        $('rules-list').addEventListener('click', (e) => {
-            const row = e.target.closest('.rules-item, .rules-trow');
-            if (row) { lireEnEdition(row.dataset.ed); openEntry(row.dataset.cat, row.dataset.id, row.dataset.name, row.dataset.sub); return; }
-            const th = e.target.closest('.rules-th[data-sort]');
-            if (th) { toggleSort(th.dataset.sort); }
-        });
-
-        // Liens internes rendus par SRD.renderEntry (sous-classes, sections filles,
-        // et les noms reconnus dans les textes)
-        $('rules-detail').addEventListener('click', (e) => {
-            const a = e.target.closest('.rw-link'); if (!a) return;
-            e.preventDefault();
-            openEntry(a.dataset.cat, a.dataset.id, a.textContent, '');
-        });
-
-        // Le contenu personnel a changé : la liste courante peut être périmée.
         document.addEventListener('srd-homebrew-change', () => {
-            if (!$('rules-screen') || $('rules-screen').classList.contains('hidden')) return;
-            if (currentCat) openCategory(currentCat);
+            if ($('rules-screen').classList.contains('hidden')) perime = true; else afficher(vue, true);
         });
-
-        renderFoot();
+        document.addEventListener('regles:favoris', () => { if (vue.v === 'listes' && !scr.classList.contains('hidden')) afficher(vue, true); });
     }
 
-    // Les libellés (« Races » / « Espèces ») et la licence dépendent de l'édition.
-    function renderCats() {
-        // Les deux listes personnelles d'abord : elles valent toutes éditions confondues.
-        const listes = [['favoris', '★', 'Favoris'], ['recents', '🕘', 'Consultées récemment']].map(([id, ico, nom]) =>
-            `<button type="button" class="rules-cat rules-cat-liste${listeCourante === id ? ' is-on' : ''}" data-liste="${id}">${ico} ${nom}</button>`).join('');
-        $('rules-cats').innerHTML = listes + window.SRD.CATEGORIES.map(c =>
-            `<button type="button" class="rules-cat${c.id === currentCat ? ' is-on' : ''}" data-cat="${c.id}">`
-            + `${c.icon} ${esc(window.SRD.categoryLabel(c.id))}</button>`).join('');
-    }
-
-    // Le pied de page porte l’attribution EXACTE du document (edition.js), et rien
-    // d’autre au sujet de Wizards of the Coast : le SRD 5.2.1 demande de n’ajouter
-    // aucune autre attribution. La mention « compatible 5e », elle, est autorisée.
-    function renderFoot() {
-        const ed = window.SRD.getEdition();
-        const doc = ed === '2024' ? '5.2.1' : '5.1';
-        $('rules-foot').innerHTML = window.Edition
-            ? window.Edition.attributionHtml(ed)
-              + `<span class="rules-foot-compat">Compatible avec la 5<sup>e</sup> édition.</span>`
-            : `Contenu du <b>System Reference Document ${doc}</b> (version française officielle) — `
-              + `Wizards of the Coast, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC-BY-4.0</a>.`;
-    }
-
-    function showListMessage(msg) {
-        // Les diagnostics tiennent sur plusieurs lignes : on respecte les retours.
-        $('rules-list').innerHTML =
-            `<div class="rules-empty" style="white-space:pre-line;">${esc(msg)}</div>`;
-    }
-
-    // ---------- Choix de l'édition ----------
-    // 2014 = SRD 5.1, 2024 = SRD 5.2.1 : Wizards publie les deux en version
-    // française officielle, extraites de leur PDF par tools/srd/.
-    // Éditions déclarées, pas sondées : une requête vers un fichier absent
-    // remplirait la console de 404 à chaque ouverture. Une édition sans données
-    // se déclare `available: false` et le sélecteur le dit franchement.
-    const EDITIONS = [
-        { id: '2014', label: '5e (2014)', available: true },
-        { id: '2024', label: '5.5e (2024)', available: true }
-    ];
-    const EDITION_KEY = 'dnd-srd-edition';
-
-    /** Quand une fiche est ouverte, on le dit : lire l’autre édition ici ne la change pas. */
-    function majNoteEdition() {
-        const wrap = $('rules-wrap') || document.querySelector('#rules-screen .rules-wrap');
-        if (!wrap || !window.Edition) return;
-        let note = $('rules-ed-note');
-        const perso = (() => { try { return localStorage.getItem('dnd-active-char'); } catch (e) { return null; } })();
-        const sienne = perso ? window.Edition.du(perso) : null;
-        const lue = window.SRD.getEdition();
-        if (!sienne || sienne === lue) { if (note) note.remove(); return; }
-        if (!note) {
-            note = document.createElement('p');
-            note.id = 'rules-ed-note';
-            note.className = 'rules-ed-note no-print';
-            wrap.insertBefore(note, $('rules-cats'));
-        }
-        note.textContent = 'Tu lis les règles ' + lue + ' — ton personnage, lui, joue en '
-            + sienne + '. Son édition se change dans les options de sa fiche.';
-    }
-    const editionAvailable = (ed) => !!(EDITIONS.find(e => e.id === ed) || {}).available;
-
-    function initEditionPicker() {
-        const sel = $('rules-edition');
-        if (!sel) return;
-        sel.innerHTML = EDITIONS.map(e =>
-            `<option value="${e.id}">${e.label}</option>`).join('');
-        let saved = window.SRD.getEdition();
-        if (!editionAvailable(saved)) saved = EDITIONS.find(e => e.available).id;
-        sel.value = saved;
-        if (saved !== window.SRD.getEdition()) window.SRD.setEdition(saved);
-        majNoteEdition();
-
-        EDITIONS.filter(e => !e.available).forEach(e => {
-            const opt = sel.querySelector(`option[value="${e.id}"]`);
-            if (opt) { opt.disabled = true; opt.textContent = e.label + ' — à traduire'; }
-        });
-
-        sel.addEventListener('change', () => {
-            const ed = sel.value;
-            if (!editionAvailable(ed)) {
-                sel.value = window.SRD.getEdition();
-                $('rules-detail').innerHTML =
-                    `<div class="rules-empty">Les règles ${EDITIONS.find(x => x.id === ed).label} ne sont pas encore disponibles en français.<br>`
-                    + `Le SRD officiel de cette édition n'est publié qu'en anglais : il doit être traduit avant d'être intégré.</div>`;
-                return;
-            }
-            // Feuilleter n’est pas jouer : on change ce qu’on LIT, jamais l’édition du
-            // personnage ouvert. En quittant cet écran, edition.js remet la sienne.
-            if (window.Edition) window.Edition.consulter(ed);
-            else { try { localStorage.setItem(EDITION_KEY, ed); } catch (e) {} window.SRD.setEdition(ed); }
-            majNoteEdition();
-            currentCat = null; metaCat = null; meta = {};
-            renderCats();
-            renderFoot();
-            $('rules-search').value = '';
-            $('rules-detail').innerHTML = '<div class="rules-empty">Choisis une catégorie, puis une entrée.</div>';
-            openCategory('rules');
-        });
-    }
-
-    // ---------- Filtres ----------
-    // Les valeurs proposées sont celles réellement présentes dans les données :
-    // pas de liste figée qui se désynchroniserait, et le contenu personnel y
-    // apparaît naturellement.
-    async function loadMeta(cat) {
-        if (metaCat === cat) return true;
-        if (!FILTERS[cat] && !TABLES[cat]) { metaCat = cat; meta = {}; return true; }
-        const list = await window.SRD.category(cat);
-        meta = {};
-        list.forEach(e => { meta[e.id] = e; });
-        metaCat = cat;
-        return true;
-    }
-
-    function setFilterBar(cat) {
-        const bar = $('rules-filters');
-        const defs = cat && FILTERS[cat];
-        const hasTable = cat && TABLES[cat];
-        if (!defs && !hasTable) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
-        const cur = filters[cat] || (filters[cat] = {});
-        const parts = (defs || []).map(d => {
-            const values = new Map();
-            Object.values(meta).forEach(e => {
-                const v = d.get(e);
-                (Array.isArray(v) ? v : [v]).forEach(x => {
-                    if (x == null || x === '') return;
-                    if (!values.has(x)) values.set(x, d.label_of ? d.label_of(x, e) : String(x));
-                });
-            });
-            const sorted = [...values.entries()].sort((a, b) =>
-                d.sort ? d.sort(a[0], b[0]) : String(a[1]).localeCompare(String(b[1]), 'fr'));
-            return `<label class="rules-filter"><span>${esc(d.label)}</span>
-                <select data-filter="${d.k}">
-                    <option value="">Tout</option>
-                    ${sorted.map(([v, l]) => `<option value="${esc(v)}"${String(cur[d.k]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}
-                </select></label>`;
-        });
-        if (hasTable) {
-            parts.push(`<div class="rules-viewtoggle" role="group" aria-label="Affichage">
-                <button type="button" data-view="list" class="${viewMode === 'list' ? 'is-on' : ''}" title="Liste">☰</button>
-                <button type="button" data-view="table" class="${viewMode === 'table' ? 'is-on' : ''}" title="Tableau">▦</button>
-            </div>`);
-        }
-        parts.push(`<button type="button" class="rules-filter-reset" data-filter-reset="1">Réinitialiser</button>`);
-        bar.innerHTML = parts.join('');
-        bar.classList.remove('hidden');
-        bar.querySelectorAll('[data-filter]').forEach(sel => sel.addEventListener('change', () => {
-            cur[sel.dataset.filter] = sel.value;
-            applyList();
-        }));
-        bar.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-            viewMode = b.dataset.view;
-            localStorage.setItem('dnd-rules-view', viewMode);
-            setFilterBar(currentCat);
-            applyList();
-        }));
-        bar.querySelector('[data-filter-reset]').addEventListener('click', () => {
-            filters[cat] = {};
-            setFilterBar(cat);
-            applyList();
-        });
-    }
-
-    function passesFilters(cat, id) {
-        const defs = FILTERS[cat]; if (!defs) return true;
-        const cur = filters[cat] || {};
-        const e = meta[id];
-        return defs.every(d => {
-            const want = cur[d.k];
-            if (!want) return true;
-            if (!e) return false;
-            const v = d.get(e);
-            return Array.isArray(v) ? v.some(x => String(x) === want) : String(v) === want;
-        });
-    }
-
-    function toggleSort(key) {
-        if (sortBy.key === key) sortBy.dir = -sortBy.dir;
-        else sortBy = { key, dir: 1 };
-        applyList();
-    }
-
-    // ---------- Liste ----------
-    function renderList(items, heading) {
-        const list = $('rules-list');
-        if (!items.length) { showListMessage('Aucun résultat.'); return; }
-        list.innerHTML = `<div class="rules-list-head">${heading}</div>`
-            + items.map(it => `<button type="button" class="rules-item" data-cat="${it.category}" data-id="${esc(it.id)}" data-name="${esc(it.name)}" data-sub="${esc(it.subtitle || '')}"${it.ed ? ` data-ed="${esc(it.ed)}"` : ''}>
-                    <span class="rules-item-name">${it.icon || ''} ${esc(it.name)}${it.perso ? ' <span class="rw-perso">perso</span>' : ''}</span>
-                    ${it.subtitle ? `<span class="rules-item-sub">${esc(it.subtitle)}</span>` : ''}
-                </button>`).join('');
-        list.scrollTop = 0;
-    }
-
-    function renderTable(cat, items, heading) {
-        const cols = TABLES[cat];
-        const list = $('rules-list');
-        if (!items.length) { showListMessage('Aucun résultat.'); return; }
-        const rows = items.map(it => {
-            const e = meta[it.id] || {};
-            return `<tr class="rules-trow" data-cat="${cat}" data-id="${esc(it.id)}" data-name="${esc(it.name)}" data-sub="${esc(it.subtitle || '')}">`
-                + cols.map(c => c.main
-                    ? `<td class="rules-tname">${esc(it.name)}${it.perso ? ' <span class="rw-perso">perso</span>' : ''}</td>`
-                    : `<td>${esc(c.show ? c.show(e) : c.val(e))}</td>`).join('')
-                + '</tr>';
-        }).join('');
-        list.innerHTML = `<div class="rules-list-head">${heading}</div>`
-            + `<div class="rules-tscroll"><table class="rules-table">
-                <thead><tr>${cols.map(c =>
-                    `<th class="rules-th" data-sort="${c.k}"${c.title ? ` title="${esc(c.title)}"` : ''}>`
-                    + `${esc(c.label)}${sortBy.key === c.k ? (sortBy.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-                <tbody>${rows}</tbody></table></div>`;
-        list.scrollTop = 0;
-    }
-
-    /** Applique filtres, tri et mode d'affichage à la liste de la catégorie. */
-    function applyList() {
-        const cat = currentCat; if (!cat) return;
-        const items = currentList.filter(it => passesFilters(cat, it.id));
-        const cols = TABLES[cat] || [];
-        const col = cols.find(c => c.k === sortBy.key);
-        items.sort((a, b) => {
-            if (col && !col.main) {
-                const ea = meta[a.id] || {}, eb = meta[b.id] || {};
-                const va = col.val(ea), vb = col.val(eb);
-                const cmp = col.num ? (Number(va) || 0) - (Number(vb) || 0)
-                                    : String(va).localeCompare(String(vb), 'fr');
-                if (cmp) return cmp * sortBy.dir;
-                return a.name.localeCompare(b.name, 'fr');
-            }
-            return a.name.localeCompare(b.name, 'fr') * (col ? sortBy.dir : 1);
-        });
-        const label = (window.SRD.CATEGORIES.find(c => c.id === cat) || {}).label || '';
-        const total = currentList.length;
-        // Classes, races, sorts… : le site n'en livre pas, ce sont les joueurs qui les apportent.
-        if (!total) {
-            showListMessage(`Rien ici pour l’instant. Le site ne fournit que les règles : importe ou crée ce qu’il te faut dans « Mon contenu ».`);
-            return;
-        }
-        const heading = items.length === total
-            ? `${label} — ${total} entrées`
-            : `${label} — ${items.length} sur ${total}`;
-        const narrow = window.matchMedia('(max-width: 859px)').matches;
-        const table = viewMode === 'table' && TABLES[cat] && !narrow;
-        $('rules-body').classList.toggle('is-table', !!table);
-        if (table) renderTable(cat, items, heading);
-        else renderList(items, heading);
-    }
-
-    async function openCategory(cat) {
-        currentCat = cat;
-        listeCourante = null;
-        rulesTrail = [];
-        document.querySelectorAll('.rules-cat').forEach(b => b.classList.toggle('is-on', b.dataset.cat === cat));
-        showListMessage('Chargement…');
-        try {
-            const idx = await window.SRD.index();
-            const c = window.SRD.CATEGORIES.find(x => x.id === cat) || {};
-            currentList = idx.filter(e => e.c === cat)
-                .map(e => ({ id: e.i, name: e.n, subtitle: e.s || '', category: cat,
-                             icon: c.icon, perso: !!e.p }))
-                .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-            await loadMeta(cat);
-            if (!TABLES[cat] || !meta[(currentList[0] || {}).id]) sortBy = { key: 'name', dir: 1 };
-            setFilterBar(cat);
-            applyList();
-        } catch (err) {
-            setFilterBar(null);
-            showListMessage(err.diagnostic || err.message);
+    function clic(e) {
+        const de = (sel) => e.target.closest(sel);
+        let b = de('.rw-etoile'); if (b) return;                                   // les étoiles ont leur propre écouteur
+        if ((b = de('[data-etat]'))) { e.preventDefault(); memo(b.dataset.etat); return; }
+        if ((b = de('.rg-fermer'))) { fermerMemo(); return; }
+        if ((b = de('[data-ed]')) && b.closest('.rg-edition')) { changerEdition(b.dataset.ed); return; }
+        if ((b = de('[data-creer]'))) { versContenu(b.dataset.creer, b.dataset.action || 'nouveau', b.dataset.id); return; }
+        if ((b = de('.rg-livres [aria-expanded]'))) { deplier(b); return; }
+        if ((b = de('[data-f], [data-tri], [data-ranger]'))) { trier(b.dataset); return; }
+        // Liens écrits par SRD.renderEntry : un état, une sous-classe, un sort reconnu dans le texte…
+        if ((b = de('.rw-link'))) { e.preventDefault(); suivre(b.dataset.cat, b.dataset.id); return; }
+        if ((b = de('[data-va]'))) {
+            e.preventDefault();
+            const d = b.dataset, v = { v: d.va };
+            if (d.id) v.id = d.id;
+            if (d.sous) v.sous = d.sous;
+            if (d.va === 'rayon') v.cat = d.cat || dernierRayon;
+            else if (d.cat) v.cat = d.cat;
+            if (d.dans) lireEnEdition(d.dans);
+            aller(v);
         }
     }
+    /** Ouvre une fiche d'après sa catégorie : une règle, un état ou une fiche de rayon. */
+    async function suivre(cat, id) {
+        if (cat === 'conditions') { await charger(); memo(id); return; }
+        if (cat === 'rules') { await charger(); const o = L.ou.get(id); aller(o ? { v: 'regle', id: o.p.id, sous: o.x === o.p.n ? '' : o.x.id } : { v: 'regle', id }); return; }
+        aller({ v: 'fiche', cat, id });
+    }
 
-    // ---------- Les listes personnelles (LOT 6.5) ----------
-    /** Passe la LECTURE dans l'édition d'une fiche enregistrée — jamais le personnage. */
+    // ---------- L'édition lue ----------
+    /** Passe la LECTURE dans une édition — jamais le personnage (edition.js remet la sienne en partant). */
     function lireEnEdition(ed) {
-        if (!ed || ed === window.SRD.getEdition() || !editionAvailable(ed)) return;
-        if (window.Edition) window.Edition.consulter(ed);
-        else window.SRD.setEdition(ed);
-        const sel = $('rules-edition'); if (sel) sel.value = ed;
-        metaCat = null; meta = {};
-        renderCats(); renderFoot(); majNoteEdition();
+        if (!ed || ed === window.SRD.getEdition()) return;
+        if (window.Edition) window.Edition.consulter(ed); else window.SRD.setEdition(ed);
     }
-
-    function ouvrirListe(nom) {
-        build();
-        listeCourante = nom === 'recents' ? 'recents' : 'favoris';
-        currentCat = null;
-        rulesTrail = [];
-        setFilterBar(null);
-        $('rules-body').classList.remove('is-table');
-        document.querySelectorAll('.rules-cat').forEach(b => b.classList.toggle('is-on', b.dataset.liste === listeCourante));
-        const entrees = listeCourante === 'favoris' ? Favoris.liste() : Favoris.recents();
-        if (!entrees.length) {
-            showListMessage(listeCourante === 'favoris'
-                ? 'Aucun favori pour l’instant. Touche l’étoile ☆ d’une fiche pour la retrouver ici.'
-                : 'Aucune fiche consultée sur cet appareil pour l’instant.');
-            return;
+    async function changerEdition(ed) {
+        if (ed === window.SRD.getEdition()) return;
+        const nom = vue.v === 'regle' && L && L.pages.get(vue.id) ? L.pages.get(vue.id).n.name : '';
+        lireEnEdition(ed);
+        renoter({ etat: '' });
+        // La même règle dans l'autre édition, si elle existe sous ce nom.
+        if (nom) {
+            await charger();
+            const p = [...L.pages.values()].find(x => plat(x.n.name) === plat(nom));
+            if (p) vue = { v: 'regle', id: p.id };
         }
-        const icone = (cat) => (window.SRD.CATEGORIES.find(c => c.id === cat) || {}).icon || '';
-        const items = entrees.map(x => ({
-            id: x.id, name: x.nom || x.id, category: x.cat, icon: icone(x.cat), ed: x.ed,
-            subtitle: [x.sub, x.ed ? 'règles ' + x.ed : ''].filter(Boolean).join(' · ')
-        }));
-        const titre = listeCourante === 'favoris' ? '★ Favoris' : '🕘 Consultées récemment';
-        renderList(items, `${titre} — ${items.length} fiche${items.length > 1 ? 's' : ''}`);
+        renoter({ vue, ed });
+        afficher(vue, true);
+    }
+    /** Quand une fiche de personnage est ouverte, on le dit : lire l'autre édition ne la change pas. */
+    function habiller() {
+        const ed = window.SRD.getEdition();
+        $('rg').querySelectorAll('.rg-edition [data-ed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ed === ed)));
+        let perso = null;
+        try { perso = localStorage.getItem('dnd-active-char'); } catch (e) {}
+        const sienne = perso && window.Edition ? window.Edition.du(perso) : null, court = { 2014: '5e', 2024: '5.5e' };
+        $('rules-ed-note').hidden = !sienne || sienne === ed;
+        $('rules-ed-note').textContent = sienne ? `Tu lis les règles ${court[ed]}. Ton personnage, lui, joue en ${court[sienne]} : ça ne change pas.` : '';
+        // Le pied de page porte l'attribution EXACTE du document (edition.js), et rien d'autre au
+        // sujet de Wizards of the Coast. La mention « compatible 5e », elle, est autorisée.
+        $('rules-foot').innerHTML = (window.Edition ? window.Edition.attributionHtml(ed) : '') + '<span>Compatible avec la 5<sup>e</sup> édition.</span>';
+        const table = ['rayon', 'fiche'].includes(vue.v), regles = ['sommaire', 'theme', 'regle'].includes(vue.v);
+        $('rg').querySelectorAll('.rg-parties a').forEach((a, i) => { if (i ? table : regles) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+        $('rg').classList.toggle('en-lecture', vue.v !== 'sommaire');
+        if (vue.v !== 'cherche') $('rules-search').value = '';
+        else if (document.activeElement !== $('rules-search')) $('rules-search').value = vue.q;
     }
 
-    // ---------- Fiche détaillée ----------
-    async function openEntry(cat, id, name, sub) {
-        const box = $('rules-detail');
-        box.innerHTML = `<h2>${esc(name)}</h2><p class="rules-detail-sub">${esc(sub || '')}</p><p><i>Chargement…</i></p>`;
-        box.scrollTop = 0;
+    // ---------- Les textes : un état cité s'ouvre sur place ----------
+    function enrichir(texte) {
+        const mots = etats.filter(e => e.name.length > 4).map(e => e.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/é$/, 'é(?:e|s|es)?'));
+        if (!mots.length) return esc(texte);
+        return esc(texte).replace(new RegExp(`(?<![\\p{L}])(${mots.join('|')})(?![\\p{L}])`, 'gu'), (m) => {
+            const e = etats.find(x => plat(m).startsWith(plat(x.name)));
+            return e ? `<button type="button" class="rg-etat" data-etat="${esc(e.id)}">${m}</button>` : m;
+        });
+    }
+    const contenu = (blocs) => (blocs || []).map(b => b && b.table
+        ? `<div class="rg-table"><table>${b.table.title ? `<caption>${esc(b.table.title)}</caption>` : ''}<tr>${b.table.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${b.table.rows.map(r => `<tr>${r.map(c => `<td>${enrichir(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+        : `<p>${enrichir(b)}</p>`).join('');
+    const parties = (n, rang) => (n.children || []).map(c => `<h${rang} id="rg-n-${esc(c.id)}">${esc(c.name)}</h${rang}>${contenu(c.content)}${parties(c, 3)}`).join('');
+    const va = (v, texte, plus) => `<a href="#" data-va="${v.v}"${['id', 'sous', 'cat'].map(k => v[k] ? ` data-${k}="${esc(v[k])}"` : '').join('')}${plus || ''}>${texte}</a>`;
+
+    // ---------- Les pages ----------
+    async function charger() {
+        // L'index sert aux liens dans les textes : sans lui, le premier état ouvert n'en aurait pas.
+        const [livre, liste] = await Promise.all([window.ReglesLivre.charger(), window.SRD.category('conditions'), window.SRD.index()]);
+        if (livre.ed !== window.SRD.getEdition()) return charger();
+        L = livre;
+        etats = liste.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    }
+    /** `rejoue` : on revient sur une page déjà vue, rien ne doit défiler ni se compter tout seul. */
+    async function afficher(v, rejoue) {
+        vue = v || { v: 'sommaire' };
+        const mien = ++tour, page = $('rules-page');
+        cacherMemo();
+        habiller();
         try {
-            const e = await window.SRD.entry(cat, id);
-            if (!e) throw new Error('entrée introuvable');
-            // Fil d'Ariane dans l'arbre des règles
-            if (cat === 'rules') {
-                const i = rulesTrail.findIndex(t => t.id === id);
-                if (i >= 0) rulesTrail = rulesTrail.slice(0, i + 1);
-                else rulesTrail.push({ id, name: e.name || name });
-            } else {
-                rulesTrail = [];
+            await charger();
+            if (mien !== tour) return;
+            const html = await ({ sommaire, theme, regle, rayon, fiche: seule, listes, cherche }[vue.v] || sommaire)(vue, rejoue);
+            if (mien !== tour) return;
+            page.innerHTML = html;
+            habiller();
+            if (vue.v === 'rayon') { dessinerRayon(); if (vue.ouverts) vue.ouverts.forEach(id => { const b = page.querySelector(`.rg-livres [data-id="${CSS.escape(id)}"]`); if (b) deplier(b, true); }); }
+            if (vue.v === 'fiche' && ficheLue) remplir($('rg-fiche'), vue.cat, ficheLue, rejoue, true);
+            if (vue.v === 'regle' && vue.sous && !rejoue) {
+                const c = $('rg-n-' + vue.sous);
+                if (c) { c.scrollIntoView(); c.classList.add('rg-vise'); } else remonter();
             }
-            const trail = rulesTrail.length > 1
-                ? `<nav class="rules-trail">` + rulesTrail.map((t, i) =>
-                    i === rulesTrail.length - 1
-                        ? `<span>${esc(t.name)}</span>`
-                        : `<a href="#" class="rw-link" data-cat="rules" data-id="${esc(t.id)}">${esc(t.name)}</a>`).join(' › ')
-                  + `</nav>` : '';
-            const parent = e.parent_name && e.parent
-                ? `<p class="rules-detail-sub"><a href="#" class="rw-link" data-cat="${cat}" data-id="${esc(e.parent)}">↑ ${esc(e.parent_name)}</a></p>`
-                : '';
-            // La pastille dit sous quelles règles cette fiche est lue ; l’attribution,
-            // d’où vient le texte — exigée mot pour mot par la licence du SRD (edition.js).
-            const ed = window.SRD.getEdition();
-            box.innerHTML = trail
-                + `<h2>${esc(e.name || name)}${window.Edition ? ' ' + window.Edition.badge(ed) : ''}${Favoris.etoile({ cat, id, nom: e.name || name, sub, ed })}</h2>`
-                + (sub ? `<p class="rules-detail-sub">${esc(sub)}</p>` : '')
-                + parent
-                + window.SRD.renderEntry(cat, e)
-                + (window.Edition ? `<p class="rw-attrib">${window.Edition.attributionHtml(ed)}</p>` : '');
-            // Les secrets des monstres (secrets-monde.js) écoutent l'ouverture d'une fiche.
-            document.dispatchEvent(new CustomEvent('regles:fiche', { detail: { cat, id, box } }));
-            Favoris.consulter({ cat, id, nom: e.name || name, sub, ed });
-            if (window.matchMedia('(max-width: 859px)').matches) {
-                box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            const r = note();
+            if (rejoue && r && r.etat) montrerMemo(r.etat);
+            montrerRayon(page);
+            const actif = page.querySelector('.rg-cote [aria-current]');
+            if (actif && !telephone()) actif.closest('.rg-cote').scrollTop = actif.offsetTop - 200;
         } catch (err) {
-            box.innerHTML = `<h2>${esc(name)}</h2><p style="color:#c0392b;">Impossible de charger cette fiche.<br><small>${esc(err.message)}</small></p>`;
+            if (mien === tour) page.innerHTML = `<div class="rg-resultats"><h1 class="bb-titre">Impossible d’ouvrir cette page</h1><p style="white-space:pre-line">${esc(err.diagnostic || err.message)}</p></div>`;
         }
     }
+
+    /** Sur téléphone, les rayons défilent de côté : celui qu'on lit doit se voir. */
+    function montrerRayon(page) {
+        const on = page.querySelector('.rg-rayon.is-on');
+        if (on && telephone()) on.parentNode.scrollLeft = on.offsetLeft - 60;
+    }
+    function sommaire() {
+        const lus = Favoris.recents().filter(f => f.nom && f.cat !== 'conditions').slice(0, 6), nb = Favoris.liste().length;
+        return `<section class="rg-etats bb-cadre"><h2>Un état vient de tomber ?</h2><p>Touche-le, son effet s’affiche tout de suite.</p>
+                <div class="rg-mots">${etats.map(e => `<button type="button" class="rg-etat" data-etat="${esc(e.id)}">${esc(e.name)}</button>`).join('')}
+                <button type="button" class="bb-lien rg-creer" data-creer="conditions">Créer un état</button></div></section>
+            ${lus.length || nb ? `<section class="rg-reperes"><h2 class="rg-titre">Lu récemment</h2><p>${lus.map(lienFiche).join('')}${va({ v: 'listes' }, nb ? `Tes favoris (${nb})` : 'Tout voir')}</p></section>` : ''}
+            <div class="rg-sommaire">${L.themes.map(t => `<section class="rg-theme"><h2 class="rg-titre">${va({ v: 'theme', id: t.id }, esc(t.nom))}</h2><p>${esc(t.sous)}</p>
+                <ul class="rg-lignes">${(t.id === 'glossaire' ? [] : t.pages.slice(0, 5)).map(p => `<li>${va({ v: 'regle', id: p.id }, esc(p.n.name))}</li>`).join('')}
+                ${t.pages.length > 5 ? `<li>${va({ v: 'theme', id: t.id }, `Tout le chapitre<small>${t.pages.length}</small>`, ' class="rg-tout"')}</li>` : ''}</ul></section>`).join('')}</div>`;
+    }
+    const absent = () => `<div class="rg-resultats"><h1 class="bb-titre">Cette page n’est pas dans la ${window.SRD.getEdition() === '2024' ? '5.5e' : '5e'}</h1><p>Elle porte peut-être un autre nom. Cherche-la au-dessus, ou reviens au ${va({ v: 'sommaire' }, 'sommaire')}.</p></div>`;
+    function theme({ id }) {
+        const t = L.themes.find(x => x.id === id);
+        return !t ? absent() : `<div class="rg-resultats"><p class="rg-chemin">${va({ v: 'sommaire' }, '← Sommaire')}</p><h1 class="rg-titre">${esc(t.nom)}</h1><p><i>${esc(t.sous)}</i></p>
+            <ul class="rg-lignes">${t.pages.map(p => `<li>${va({ v: 'regle', id: p.id }, esc(p.n.name))}</li>`).join('')}</ul></div>`;
+    }
+    function regle({ id }, rejoue) {
+        const p = L.pages.get(id);
+        if (!p) return absent();
+        const t = L.themes.find(x => x.id === p.theme), i = t.pages.indexOf(p), av = t.pages[i - 1], ap = t.pages[i + 1];
+        const f = { cat: 'rules', id: p.n.id, nom: p.n.name, sub: t.nom, ed: L.ed };
+        if (!rejoue) {
+            Favoris.consulter(f);
+            document.dispatchEvent(new CustomEvent('regles:fiche', { detail: { cat: 'rules', id: p.n.id, box: null } }));
+        }
+        return `<div class="rg-lire"><details class="rg-cote"${telephone() ? '' : ' open'}><summary>${esc(t.nom)}</summary><ul>${t.pages.map(x => `<li>${va({ v: 'regle', id: x.id }, esc(x.n.name), x === p ? ' aria-current="page"' : '')}</li>`).join('')}</ul></details>
+            <article class="rg-texte"><p class="rg-chemin">${va({ v: 'sommaire' }, '← Sommaire')}, ${va({ v: 'theme', id: t.id }, esc(t.nom))}</p>
+            <h1 class="rg-titre">${esc(p.n.name)} ${Favoris.etoile(f)}</h1>${contenu(p.n.content)}${parties(p.n, 2)}
+            <nav class="rg-suite" aria-label="Règles voisines">${av ? va({ v: 'regle', id: av.id }, `<small>← Avant</small>${esc(av.n.name)}`, ' class="bb-cadre"') : '<span></span>'}${ap ? va({ v: 'regle', id: ap.id }, `<small>Après →</small>${esc(ap.n.name)}`, ' class="bb-cadre"') : ''}</nav></article></div>`;
+    }
+
+    // ---------- Favoris et déjà lu ----------
+    function lienFiche(f) {
+        const d = f.ed ? ` data-dans="${esc(f.ed)}"` : '';
+        if (f.cat === 'conditions') return `<a href="#" data-etat="${esc(f.id)}">${esc(f.nom)}</a>`;
+        if (f.cat === 'rules') {
+            const o = L.ed === f.ed && L.ou.get(f.id);
+            return va({ v: 'regle', id: o ? o.p.id : f.id, sous: o && o.x !== o.p.n ? o.x.id : '' }, esc(f.nom), d);
+        }
+        return va({ v: 'fiche', cat: f.cat, id: f.id }, esc(f.nom), d);
+    }
+    function listes() {
+        const court = { 2014: '5e', 2024: '5.5e' };
+        const lignes = (l, vide) => l.length ? `<ul class="rg-lus">${l.map(f => `<li>${lienFiche(f)} <em>${[f.cat === 'rules' ? 'Règle' : nomRayon(f.cat), court[f.ed]].filter(Boolean).join(', ')}</em>${Favoris.etoile(f)}</li>`).join('')}</ul>` : `<p>${vide}</p>`;
+        return `<div class="rg-resultats"><p class="rg-chemin">${va({ v: 'sommaire' }, '← Sommaire')}</p>
+            <h1 class="rg-titre">Tes favoris</h1>${lignes(Favoris.liste(), 'Rien pour l’instant. Touche l’étoile à côté d’un titre pour le retrouver ici.')}
+            <h2 class="rg-titre">Lu récemment</h2>${lignes(Favoris.recents(), 'Rien pour l’instant.')}</div>`;
+    }
+
+    // ---------- La recherche : règles, états et fiches ensemble ----------
+    function chercherTape() {
+        const q = $('rules-search').value.trim();
+        if (q.length < 2) { if (vue.v === 'cherche') history.back(); return; }
+        const v = { v: 'cherche', q };
+        if (vue.v === 'cherche') { renoter({ vue: v, etat: '' }); afficher(v, true); } else aller(v);
+    }
+    async function cherche({ q }) {
+        const k = plat(q), out = [], ajouter = (rang, nom, quoi, lien, extrait) => out.push({ rang, nom, quoi, lien, extrait });
+        const rang = (n) => n === k ? 0 : n.startsWith(k) ? 1 : 2;
+        etats.forEach(e => { const n = plat(e.name); if (n.includes(k)) ajouter(rang(n), e.name, 'état', { etat: e.id }, [].concat(e.desc || [])[0] || ''); });
+        (await window.SRD.search(q, { limit: 60 })).filter(r => !['rules', 'conditions'].includes(r.category)).forEach(r =>
+            ajouter(plat(r.name).includes(k) ? rang(plat(r.name)) + .2 : 5, r.name, nomRayon(r.category) + (r.perso ? ', créé par toi' : ''), { v: 'fiche', cat: r.category, id: r.id }, r.subtitle || r.snippet));
+        // Les mots de tous les jours : « sauter » mène à « Saut en longueur ».
+        L.raccourcis.forEach(r => { if (plat(r.nom).includes(k) && !plat(r.ou.x.name).includes(k)) ajouter(.5, r.nom, r.ou.x.name, { v: 'regle', id: r.ou.p.id, sous: r.ou.x === r.ou.p.n ? '' : r.ou.x.id }, ''); });
+        L.pages.forEach(p => (function v(x) {
+            if (/\[État\]$/.test(x.name)) return;                                 // déjà trouvé comme état
+            const n = plat(x.name), textes = (x.content || []).filter(b => typeof b === 'string'), ici = textes.find(b => plat(b).includes(k));
+            const lien = { v: 'regle', id: p.id, sous: x === p.n ? '' : x.id }, g = p.theme === 'glossaire' ? .5 : 0, quoi = L.themes.find(t => t.id === p.theme).nom;
+            if (n.includes(k)) ajouter(rang(n) + g + .1, x.name, quoi, lien, textes[0] || '');
+            else if (ici && k.length > 2) ajouter(4 + g, x.name, quoi, lien, ici);
+            (x.children || []).forEach(v);
+        })(p.n));
+        out.sort((a, b) => a.rang - b.rang);
+        const surligner = (s) => { const i = plat(s).indexOf(k); return i < 0 || plat(s).length !== s.length ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + k.length)) + '</mark>' + esc(s.slice(i + k.length)); };
+        const couper = (s) => { s = String(s); const i = Math.max(0, plat(s).indexOf(k) - 60), c = (i ? s.slice(i).replace(/^\S*\s/, '') : s).slice(0, 170); return (i ? '… ' : '') + surligner(c) + (s.length > i + 170 ? ' …' : ''); };
+        return `<div class="rg-resultats"><p role="status">${out.length ? `${out.length} résultat${out.length > 1 ? 's' : ''} pour « ${esc(q)} »` : `Rien pour « ${esc(q)} ». Essaie un mot plus court.`}</p><ul>${out.slice(0, 60).map(r => {
+            const dedans = `<strong>${surligner(r.nom)}</strong> <em>${esc(r.quoi)}</em><br>${couper(r.extrait || '')}`;
+            return `<li>${r.lien.etat ? `<a href="#" data-etat="${esc(r.lien.etat)}">${dedans}</a>` : va(r.lien, dedans)}</li>`;
+        }).join('')}</ul></div>`;
+    }
+
+    // ---------- Les rayons ----------
+    let dernierRayon = 'monsters', fiches = [], nombres = {}, raccourci = null;
+    const reglages = {};                                   // rayon → les choix, gardés quand on change de rayon
+    const reglage = (cat) => reglages[cat] || (reglages[cat] = { choix: {}, mot: '', ranger: 0, plus: false });
+    const valeurs = (f, e) => [].concat(f.get(e)).filter(v => v !== '' && v != null);
+
+    async function rayon(v) {
+        const cat = dernierRayon = RAYONS[v.cat] ? v.cat : 'monsters', R = RAYONS[cat], visiteur = document.body.classList.contains('est-visiteur');
+        v.cat = cat;
+        fiches = await window.SRD.category(cat);
+        nombres = {};
+        (await window.SRD.index()).forEach(e => { nombres[e.c] = (nombres[e.c] || 0) + 1; });
+        raccourci = R.perso ? R.perso(fiches) : null;
+        const creer = `<div class="rg-actions rg-creer"><button type="button" class="bb-btn bb-btn-plein" data-creer="${cat}">Créer ${R.un}</button><button type="button" class="bb-lien" data-creer="${cat}" data-action="coller">Coller un texte</button>
+            ${R.aussi ? `<button type="button" class="bb-lien" data-creer="${R.aussi[0]}">Créer ${R.aussi[1]}</button>` : ''}</div>`;
+        const vide = `<section class="rg-vide"><h2>Le rayon est vide</h2><p>${visiteur ? 'Ce rayon se remplit avec ce que chaque table apporte : connecte-toi pour créer ou importer tes contenus.'
+            : `Ici, c’est ta table qui apporte ses livres : crée ${R.un}, colle un texte que tu as, ou importe le pack d’un ami (en haut à droite).`}</p>${creer}</section>`;
+        return `<div class="rg-rayons"><nav aria-label="Rayons">${ORDRE.map(c => `<div class="rg-rayon${c === cat ? ' is-on' : ''}">${va({ v: 'rayon', cat: c }, `${esc(nomRayon(c))}<span>${nombres[c] || ''}</span>`, c === cat ? ' aria-current="page"' : '')}<button type="button" class="rg-plus rg-creer" data-creer="${c}" aria-label="Créer ${RAYONS[c].un}" title="Créer ${RAYONS[c].un}">+</button></div>`).join('')}</nav>
+            <section><div class="rg-tete"><h1 class="rg-titre">${esc(nomRayon(cat))}</h1>${fiches.length ? creer : ''}</div>${fiches.length ? `<div id="rg-tri"><input type="search" id="rg-mot" placeholder="Un mot du nom" aria-label="Chercher dans ce rayon" autocomplete="off"><div id="rg-facettes"></div></div><div id="rg-livres"></div>` : vide}</section></div>`;
+    }
+    /** Dans une même ligne, les choix s'ajoutent (niveau 1 OU 2) ; d'une ligne à l'autre, ils se combinent (ET). */
+    function garder(cat, sauf) {
+        const G = reglage(cat), m = plat(G.mot.trim());
+        return fiches.filter(e => (!m || plat(e.name).includes(m))
+            && RAYONS[cat].facettes.every(f => f.k === sauf || !(G.choix[f.k] || []).length || valeurs(f, e).some(v => G.choix[f.k].includes(v))));
+    }
+    function facette(cat, f) {
+        const pris = reglage(cat).choix[f.k] || [], compte = new Map();
+        garder(cat, f.k).forEach(e => new Set(valeurs(f, e)).forEach(v => compte.set(v, (compte.get(v) || 0) + 1)));
+        const rang = (v) => { const i = f.ordre ? f.ordre.indexOf(v) : -1; return i < 0 ? 99 : i; };
+        f.vals = f.tous || [...new Set(fiches.flatMap(e => valeurs(f, e)))].sort((a, b) => f.num ? a - b : rang(a) - rang(b) || String(a).localeCompare(String(b), 'fr'));
+        if (!f.vals.length) return '';
+        return `<div class="rg-facette" role="group" aria-label="${f.nom}"><span class="rg-fnom">${f.nom}</span><div class="rg-choix">${f.vals.map((v, i) => {
+            const n = compte.get(v) || 0, on = pris.includes(v), dit = f.dire ? f.dire(v) : v, rond = f.forme === 'ronds' && dit.length < 4, ico = window.Icones.svg(v);
+            return `<button type="button" class="${rond ? 'rg-rond' : ico ? 'rg-mot rg-tuile' : 'rg-mot'}" data-f="${f.k}" data-i="${i}" aria-pressed="${on}"${!n && !on ? ' disabled' : ''}${f.lire ? ` aria-label="${esc(f.lire(v))}" title="${esc(f.lire(v))} : ${n}"` : ''}>${ico}<span>${esc(dit)}</span>${rond ? '' : `<small>${n}</small>`}</button>`;
+        }).join('')}</div></div>`;
+    }
+    function dessinerRayon() {
+        const cat = vue.cat, R = RAYONS[cat];
+        if (!$('rg-tri')) return;
+        const G = reglage(cat), foc = document.activeElement && document.activeElement.dataset, cle = foc && foc.f ? [foc.f, foc.i] : null;
+        const devant = R.facettes.filter(f => !f.plus), derriere = R.facettes.filter(f => f.plus), caches = derriere.reduce((n, f) => n + (G.choix[f.k] || []).length, 0);
+        const nbChoix = Object.values(G.choix).reduce((n, l) => n + l.length, 0) + (G.mot ? 1 : 0), rg = R.ranger[G.ranger] || R.ranger[0];
+        if ($('rg-mot').value !== G.mot) $('rg-mot').value = G.mot;
+        const l = garder(cat).map(e => ({ e, val: rg.val(e) }));
+        $('rg-facettes').innerHTML = (raccourci ? `<button type="button" class="rg-raccourci" data-tri="perso">${esc(raccourci.nom)} <small>${esc(raccourci.aide)}</small></button>` : '')
+            + devant.map(f => facette(cat, f)).join('') + (G.plus ? derriere.map(f => facette(cat, f)).join('') : '')
+            + `<div class="rg-bilan">${derriere.length ? `<button type="button" class="bb-lien" data-tri="plus" aria-expanded="${G.plus}">${G.plus ? 'Moins de choix' : 'Plus de choix' + (caches ? ` (${caches} en cours)` : '')}</button>` : ''}${nbChoix ? '<button type="button" class="bb-lien" data-tri="effacer">Tout effacer</button>' : ''}</div>`
+            + `<div class="rg-ranger"><p role="status"><strong>${l.length}</strong> ${l.length > 1 ? R.plusieurs : R.un.replace(/^une? /, '')} sur ${fiches.length}</p>${R.ranger.length > 1 ? `<div role="group" aria-label="Ranger par"><span>Ranger par</span><span class="rg-bascule">${R.ranger.map((r, i) => `<button type="button" data-ranger="${i}" aria-pressed="${r === rg}">${r.nom}</button>`).join('')}</span></div>` : ''}</div>`;
+        l.sort((a, b) => (typeof a.val === 'number' ? a.val - b.val : String(a.val).localeCompare(String(b.val), 'fr')) || a.e.name.localeCompare(b.e.name, 'fr'));
+        const groupes = [];
+        l.forEach(({ e }) => { const g = rg.titre ? rg.titre(e) : ''; if (!groupes.length || groupes[groupes.length - 1].g !== g) groupes.push({ g, l: [] }); groupes[groupes.length - 1].l.push(e); });
+        $('rg-livres').innerHTML = groupes.map(({ g, l }) => `${g ? `<h2 class="rg-groupe">${esc(g)}</h2>` : ''}<ul class="rg-livres">${l.map(e =>
+            `<li><button type="button" aria-expanded="false" data-id="${esc(e.id)}">${R.icone ? window.Icones.svg(...R.icone(e)) || '<i></i>' : ''}<strong>${esc(e.name)}</strong><span>${e.source === 'perso' ? '<em>créé par toi</em> ' : ''}${esc(R.resume(e).filter(Boolean).join(', '))}</span></button><div class="rg-detail" hidden></div></li>`).join('')}</ul>`).join('')
+            || '<p class="rg-vide">Rien ne correspond. <button type="button" class="bb-lien" data-tri="effacer">Tout effacer</button></p>';
+        if (cle) { const b = $('rg-facettes').querySelector(`[data-f="${cle[0]}"][data-i="${cle[1]}"]`); if (b) b.focus({ preventScroll: true }); }
+    }
+    function trier(d) {
+        const G = reglage(vue.cat);
+        if (d.f) {
+            const v = RAYONS[vue.cat].facettes.find(f => f.k === d.f).vals[+d.i], l = G.choix[d.f] || (G.choix[d.f] = []), i = l.indexOf(v);
+            if (i < 0) l.push(v); else l.splice(i, 1);
+        } else if (d.ranger) G.ranger = +d.ranger;
+        else if (d.tri === 'plus') G.plus = !G.plus;
+        else if (d.tri === 'perso') { G.choix = JSON.parse(JSON.stringify(raccourci.choix)); G.mot = ''; }
+        else { G.choix = {}; G.mot = ''; }
+        vue.ouverts = [];
+        dessinerRayon();
+    }
+
+    // ---------- Une fiche : dépliée dans son rayon, ou seule sur sa page ----------
+    async function deplier(b, rejoue) {
+        const box = b.nextElementSibling, ouvrir = b.getAttribute('aria-expanded') !== 'true', id = b.dataset.id, cat = vue.cat;
+        b.setAttribute('aria-expanded', String(ouvrir));
+        box.hidden = !ouvrir;
+        vue.ouverts = (vue.ouverts || []).filter(x => x !== id).concat(ouvrir ? [id] : []);
+        if (!ouvrir || box.dataset.pret) return;
+        box.dataset.pret = '1';
+        const e = await window.SRD.entry(cat, id);
+        if (e) remplir(box, cat, e, rejoue, false);
+    }
+    function remplir(box, cat, e, rejoue, titre) {
+        const ed = window.SRD.getEdition(), f = { cat, id: e.id, nom: e.name, sub: RAYONS[cat] ? RAYONS[cat].resume(e).filter(Boolean).join(', ') : '', ed };
+        const perso = e.source === 'perso' ? `<button type="button" class="bb-lien rg-creer" data-creer="${esc(e._type || cat)}" data-action="modifier" data-id="${esc(e.id)}">Modifier</button>` : '';
+        box.innerHTML = `${titre ? `<h1 class="rg-titre">${esc(e.name)} ${Favoris.etoile(f)}</h1>` : ''}${window.SRD.renderEntry(cat, e)}<div class="rg-actions">${perso}${titre ? '' : Favoris.etoile(f)}</div>`;
+        if (rejoue) return;
+        Favoris.consulter(f);
+        // Les secrets des monstres (secrets-monde.js) et les exploits écoutent l'ouverture d'une fiche.
+        document.dispatchEvent(new CustomEvent('regles:fiche', { detail: { cat, id: e.id, box } }));
+    }
+    let ficheLue = null;
+    async function seule({ cat, id }) {
+        ficheLue = await window.SRD.entry(cat, id);
+        if (!ficheLue) return absent();
+        const e = ficheLue, parent = e.parent && e.parent_name ? ', ' + va({ v: 'fiche', cat, id: e.parent }, esc(e.parent_name)) : '';
+        return `<article class="rg-texte rg-seule"><p class="rg-chemin">${va({ v: 'rayon', cat }, esc(nomRayon(cat)))}${parent}</p><div id="rg-fiche" class="rg-detail"></div></article>`;
+    }
+
+    // ---------- Le mémo d'un état : à côté du texte, sans quitter la page ----------
+    // Chaque état ouvert est noté lui aussi : la flèche « retour » rend l'état d'avant, puis la page.
+    function memo(id) {
+        const r = note();
+        if (!etats.some(x => x.id === id) || (r && r.etat === id)) return;
+        if (r) noter({ vue, etat: id, prof: r.etat ? r.prof + 1 : 1 });
+        montrerMemo(id);
+    }
+    function montrerMemo(id) {
+        const e = etats.find(x => x.id === id);
+        if (!e) return;
+        const f = { cat: 'conditions', id: e.id, nom: e.name, sub: 'État', ed: window.SRD.getEdition() }, m = $('rules-memo');
+        m.innerHTML = `<div class="rg-memo-haut"><h2>${esc(e.name)}</h2>${Favoris.etoile(f)}<button type="button" class="rg-fermer" aria-label="Fermer" title="Fermer">×</button></div>
+            <div class="rg-memo-texte rg-detail">${window.SRD.renderEntry('conditions', e)}${e.source === 'perso' ? `<button type="button" class="bb-lien rg-creer" data-creer="conditions" data-action="modifier" data-id="${esc(e.id)}">Modifier</button>` : ''}</div>`;
+        m.hidden = false;
+        m.scrollTop = 0;
+        Favoris.consulter(f);
+        document.dispatchEvent(new CustomEvent('regles:fiche', { detail: { cat: 'conditions', id: e.id, box: m } }));
+    }
+    const cacherMemo = () => { $('rules-memo').hidden = true; };
+    /** La croix referme tout d'un coup, même après plusieurs états ouverts à la suite. */
+    function fermerMemo() { const r = note(); cacherMemo(); if (r && r.etat) history.go(-r.prof); }
 
     // ---------- Ouverture ----------
-    function open(fromScreen, cat, id) {
+    async function open(fromScreen, cat, id) {
         build();
-        lastScreen = fromScreen || (document.getElementById('app-screen') &&
-            !document.getElementById('app-screen').classList.contains('hidden') ? 'app-screen' : 'home-screen');
-        viewMode = localStorage.getItem('dnd-rules-view') || 'list';
-        // On ouvre sur l’édition en vigueur : celle du personnage si une fiche est
-        // ouverte, la dernière consultée sinon (§ 2.1 — « filtre par défaut »).
-        if (window.Edition) {
-            const ed = window.Edition.active();
-            if (window.SRD.getEdition() !== ed) {
-                window.SRD.setEdition(ed);
-                currentCat = null; metaCat = null; meta = {};
-                renderCats(); renderFoot();
-            }
-            const sel = $('rules-edition'); if (sel) sel.value = ed;
-            majNoteEdition();
-        }
+        lastScreen = fromScreen || ($('app-screen') && !$('app-screen').classList.contains('hidden') ? 'app-screen' : 'home-screen');
+        // On ouvre sur l'édition en vigueur : celle du personnage si une fiche est ouverte, la dernière lue sinon.
+        if (window.Edition && window.SRD.getEdition() !== window.Edition.active()) window.SRD.setEdition(window.Edition.active());
         window.navTo('rules-screen');
-        if (cat) { openCategory(cat).then(() => { if (id) openEntry(cat, id, '', ''); }); }
-        else if (!currentCat) openCategory('rules');
-        setTimeout(() => $('rules-search')?.focus(), 60);
+        const etat = cat === 'conditions' && id;
+        let v = { v: 'sommaire' };
+        if (cat === 'rules' && id) { await charger(); const o = L.ou.get(id); v = { v: 'regle', id: o ? o.p.id : id, sous: o && o.x !== o.p.n ? o.x.id : '' }; }
+        else if (RAYONS[cat]) v = id ? { v: 'fiche', cat, id } : { v: 'rayon', cat };
+        ouvrir(v);
+        await afficher(v);
+        if (!v.sous) remonter();
+        if (etat) memo(id);
+        if (!telephone() && v.v === 'sommaire' && !etat) $('rules-search').focus({ preventScroll: true });
+    }
+    function ouvrir(v) {
+        history.pushState({ regles: { jeton, n: 1, vue: v, ed: window.SRD.getEdition() } }, '');
+        history.scrollRestoration = 'manual';              // c'est `remonter` qui rend la hauteur ; vaut pour les pages ouvertes ensuite
+    }
+    async function ouvrirListe() {
+        build();
+        window.navTo('rules-screen');
+        const v = { v: 'listes' };
+        ouvrir(v);
+        await afficher(v);
+        remonter();
     }
 
-    window.RulesPage = { open, ouvrirListe };
+    /** Après une création : la nouvelle fiche, à la place du formulaire. */
+    async function revenir(cat, id, ed) {
+        const r = note();
+        lireEnEdition(ed);                                 // créée pour l'autre édition : on la lit dans la sienne
+        const v = RAYONS[cat] ? { v: 'fiche', cat, id } : { v: 'sommaire' };
+        if (r) history.replaceState({ regles: { jeton, n: r.n, vue: v, ed: window.SRD.getEdition() } }, '');
+        perime = false;
+        vue = v;
+        window.navTo('rules-screen');
+        await afficher(v);
+        remonter();
+        if (cat === 'conditions') montrerMemo(id);
+    }
+
+    window.RulesPage = { open, ouvrirListe, revenir };
 
     // Le bouton « Règles du jeu » de l'accueil passe par charger.js, qui charge ce module (LOT 10).
 })();

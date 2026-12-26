@@ -46,8 +46,8 @@
         // LOT 10 — sortis du premier chargement
         // (les styles de carte se gagnent par exploits : le registre d'abord)
         'carte-heros': { js: ['hero-card.js', 'hero-card-styles.js'], css: ['style-carte-heros.css'], apres: ['secrets'] },
-        regles: { js: ['rules-page.js'], css: ['style-regles.css'] },
-        'contenu-perso': { js: ['coller-texte.js', 'homebrew.js'], css: ['style-contenu-perso.css'] },
+        regles: { js: ['regles-icones.js', 'regles-livre.js', 'regles-rayons.js', 'rules-page.js'], css: ['style-regles.css'] },
+        'contenu-perso': { js: ['regles-icones.js', 'coller-texte.js', 'coller-contenu.js', 'packs.js', 'homebrew.js'], css: ['style-regles.css', 'style-contenu-perso.css'] },
         createur: { js: ['createur-objet.js'], css: ['style-createur.css'] },
         'export-import': { js: ['sheet-io.js'], css: ['style-export-import.css'] },
         impression: { js: ['fiche-layout.js', 'print-sheet.js'] },
@@ -294,6 +294,7 @@
     facade('HeroCard', 'carte-heros', ['open', 'annoncer', 'vignette', 'dessinerPour', 'collection', 'exploits']);
     facade('RulesPage', 'regles', ['open', 'ouvrirListe']);
     facade('Homebrew', 'contenu-perso', ['open']);
+    facade('Packs', 'contenu-perso', ['choisir']);
     facade('SheetIO', 'export-import', ['open', 'download']);
     facade('PrintSheet', 'impression', ['print', 'demander', 'preparer']);
     facade('Legal', 'legal', ['open', 'exportAll']);

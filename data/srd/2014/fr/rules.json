@@ -19,12 +19,118 @@
      "id": "progression-des-personnages",
      "name": "Progression des personnages",
      "content": [
-      "Points d’expérience 0 300 900 2 700 6 500 14 000 23 000 34 000",
-      "Niveau 1 2 3 4 5 6 7 8",
-      "Bonus de maîtrise +2 +2 +2 +2 +3 +3 +3 +3",
-      "Points d’expérience 48 000 64 000 85 000 100 000 120 000 140 000 165 000 195 000 225 000 265 000 305 000 355 000",
-      "Niveau 9 10 11 12 13 14 15 16 17 18 19 20",
-      "Bonus de maîtrise +4 +4 +4 +4 +5 +5 +5 +5 +6 +6 +6 +6"
+      {
+       "table": {
+        "title": "Progression des personnages",
+        "headers": [
+         "Points d’expérience",
+         "Niveau",
+         "Bonus de maîtrise"
+        ],
+        "rows": [
+         [
+          "0",
+          "1",
+          "+2"
+         ],
+         [
+          "300",
+          "2",
+          "+2"
+         ],
+         [
+          "900",
+          "3",
+          "+2"
+         ],
+         [
+          "2 700",
+          "4",
+          "+2"
+         ],
+         [
+          "6 500",
+          "5",
+          "+3"
+         ],
+         [
+          "14 000",
+          "6",
+          "+3"
+         ],
+         [
+          "23 000",
+          "7",
+          "+3"
+         ],
+         [
+          "34 000",
+          "8",
+          "+3"
+         ],
+         [
+          "48 000",
+          "9",
+          "+4"
+         ],
+         [
+          "64 000",
+          "10",
+          "+4"
+         ],
+         [
+          "85 000",
+          "11",
+          "+4"
+         ],
+         [
+          "100 000",
+          "12",
+          "+4"
+         ],
+         [
+          "120 000",
+          "13",
+          "+5"
+         ],
+         [
+          "140 000",
+          "14",
+          "+5"
+         ],
+         [
+          "165 000",
+          "15",
+          "+5"
+         ],
+         [
+          "195 000",
+          "16",
+          "+5"
+         ],
+         [
+          "225 000",
+          "17",
+          "+6"
+         ],
+         [
+          "265 000",
+          "18",
+          "+6"
+         ],
+         [
+          "305 000",
+          "19",
+          "+6"
+         ],
+         [
+          "355 000",
+          "20",
+          "+6"
+         ]
+        ]
+       }
+      }
      ],
      "children": []
     },
@@ -367,14 +473,41 @@
        "id": "degres-de-difficulte-courants",
        "name": "Degrés de difficulté courants",
        "content": [
-        "La tâche est…",
-        "DD",
-        "Très facile",
-        "Facile",
-        "Modérée",
-        "Difficile",
-        "Très difficile",
-        "Presque impossible 30",
+        {
+         "table": {
+          "title": "Degrés de difficulté courants",
+          "headers": [
+           "La tâche est…",
+           "DD"
+          ],
+          "rows": [
+           [
+            "Très facile",
+            "5"
+           ],
+           [
+            "Facile",
+            "10"
+           ],
+           [
+            "Modérée",
+            "15"
+           ],
+           [
+            "Difficile",
+            "20"
+           ],
+           [
+            "Très difficile",
+            "25"
+           ],
+           [
+            "Presque impossible",
+            "30"
+           ]
+          ]
+         }
+        },
         "Pour effectuer un test de caractéristique, lancez un d20 et ajoutez-y le modificateur de caractéristique approprié. Comme pour d’autres jets de d20, appliquez les éventuels bonus et malus, et comparez le total au DD. Si le total est supérieur ou égal au DD, le test de caractéristique se traduit par une réussite ; la créature surmonte l’épreuve. Dans le cas contraire, c’est un échec, ce qui signifie que le personnage ou le monstre ne se rapproche pas de son objectif ou bien qu’il tend vers son but, mais en subissant un revers déterminé par le MJ."
        ],
        "children": []
@@ -778,13 +911,41 @@
           "Des personnages qui voyagent en chariot, en calèche ou à bord d’un autre véhicule terrestre peuvent opter pour une allure normale. À bord d’un bateau, c’est l’embarcation qui détermine la vitesse, sachant que les effets favorables et défavorables d’une allure rapide ou lente ne s’appliquent pas.",
           "Si la taille du navire et celle de l’équipage le permettent, il est dans certains cas possible de voguer jusqu’à 24 heures par jour.",
           "Certaines montures spéciales, comme les pégases ou les griffons, et certains véhicules spécifiques, comme un tapis volant, permettent des déplacements encore plus rapides.",
-          "Allure de voyage",
-          "Allure Rapide",
-          "Normale Lente",
-          "Minute 120 m",
-          "90 m 60 m",
-          "Distance parcourue par… Heure Jour Effet 6 km 45 km −5 aux valeurs de",
-          "Sagesse (Perception) passive 4,5 km 36 km — 3 km 27 km Possibilité d’être discret"
+          {
+           "table": {
+            "title": "Allure de voyage",
+            "headers": [
+             "Allure",
+             "Par minute",
+             "Par heure",
+             "Par jour",
+             "Effet"
+            ],
+            "rows": [
+             [
+              "Rapide",
+              "120 m",
+              "6 km",
+              "45 km",
+              "−5 aux valeurs de Sagesse (Perception) passive"
+             ],
+             [
+              "Normale",
+              "90 m",
+              "4,5 km",
+              "36 km",
+              "—"
+             ],
+             [
+              "Lente",
+              "60 m",
+              "3 km",
+              "27 km",
+              "Possibilité d’être discret"
+             ]
+            ]
+           }
+          }
          ],
          "children": []
         },
@@ -1213,11 +1374,41 @@
          "id": "categories-de-taille",
          "name": "Catégories de taille",
          "content": [
-          "Catégorie de taille TP (très petite) P (petite) M (moyenne)",
-          "G (grande) TG (très grande)",
-          "Espace 75 cm x 75 cm 1,50 m x 1,50 m 1,50 m x 1,50 m",
-          "3mx3m 4,50 m x 4,50 m",
-          "Gig (gigantesque) 6 m x 6 m, voire davantage"
+          {
+           "table": {
+            "title": "Catégories de taille",
+            "headers": [
+             "Taille",
+             "Espace contrôlé"
+            ],
+            "rows": [
+             [
+              "TP (très petite)",
+              "75 cm x 75 cm"
+             ],
+             [
+              "P (petite)",
+              "1,50 m x 1,50 m"
+             ],
+             [
+              "M (moyenne)",
+              "1,50 m x 1,50 m"
+             ],
+             [
+              "G (grande)",
+              "3 m x 3 m"
+             ],
+             [
+              "TG (très grande)",
+              "4,50 m x 4,50 m"
+             ],
+             [
+              "Gig (gigantesque)",
+              "6 m x 6 m, voire davantage"
+             ]
+            ]
+           }
+          }
          ],
          "children": []
         },

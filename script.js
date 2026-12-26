@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const delay = (seconds || 6) * 1000;
         let t = document.getElementById('app-toast-undo');
         if (!t) {
-            t = document.createElement('div'); t.id = 'app-toast-undo'; t.className = 'no-print';
+            t = document.createElement('div'); t.id = 'app-toast-undo'; t.className = 'bb no-print';
             document.body.appendChild(t);
         }
         clearTimeout(t._timer);
@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const label = document.createElement('span');
         label.className = 'undo-label'; label.textContent = msg;
         const btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'undo-btn'; btn.textContent = '↩ Annuler';
+        btn.type = 'button'; btn.className = 'bb-btn bb-btn-plein undo-btn'; btn.textContent = 'Annuler';
         const hide = () => { t.classList.remove('is-on'); document.body.classList.remove('undo-visible'); };
         btn.addEventListener('click', () => { clearTimeout(t._timer); hide(); try { onUndo(); } catch (e) { console.warn(e); } });
         t.appendChild(label); t.appendChild(btn);

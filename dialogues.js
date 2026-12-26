@@ -51,63 +51,46 @@
     .dlg-voile { position: fixed; inset: 0; z-index: 100010; display: flex; align-items: center; justify-content: center; padding: 20px;
         background: rgba(12, 8, 6, .62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: dlgFondu .18s ease-out both; }
     .dlg-voile.sort { animation: dlgSortie .16s ease-in forwards; }
-    .dlg { position: relative; box-sizing: border-box; width: min(460px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 22px 18px;
-        color: var(--text-color, #2c1a10); background: linear-gradient(158deg, var(--sheet-bg-color, #FAF3E0) 0%, #eee2c4 100%);
-        border: 1.5px solid rgba(122, 40, 40, .38); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    .dlg { position: relative; box-sizing: border-box; width: min(32rem, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 1.5rem 1.7rem 1.2rem;
+        background: var(--fond); border: 2px solid var(--trait); border-radius: 20px 7px 18px 8px / 8px 18px 7px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
         animation: dlgEntree .22s cubic-bezier(.2, .8, .2, 1) both; }
-    .dlg-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-    .dlg-sceau { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; font-weight: 700; color: #fff6e0;
-        background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 45%), var(--primary-color, #7A2828); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
-    .dlg-titre { margin: 0; padding: 0; border: 0; font-family: 'Cinzel', Georgia, serif; font-size: 1.12rem; line-height: 1.3; letter-spacing: .02em; text-transform: none; color: var(--primary-color, #7A2828); }
-    .dlg-message { margin: 0 0 14px; font-family: 'Lora', Georgia, serif; font-size: .98rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
-    .dlg-champ { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
-    .dlg-champ label { font-family: 'Cinzel', Georgia, serif; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-    .dlg-saisie { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(122, 40, 40, .35); background: rgba(255, 255, 255, .78); color: inherit; }
-    .dlg-saisie:focus-visible { outline: 2px solid var(--accent-color, #C49B35); outline-offset: 1px; }
-    .dlg-saisie[aria-invalid="true"] { border-color: #b3261e; }
-    .dlg-erreur { margin: -4px 0 12px; font-size: .88rem; color: #9b1c1c; }
-    .dlg-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+    .dlg.is-large { width: min(42rem, 100%); }
+    .bb .dlg-titre { margin: 0 0 .8rem; padding: 0 0 .35rem; border: 0; border-bottom: 2.5px solid var(--or); border-radius: 0 0 40% 60% / 0 0 3px 2px; background: none; font: 400 1.7rem/1.2 var(--bb-capitales); letter-spacing: 0; text-transform: none; text-align: left; text-shadow: none; color: var(--or); }
+    .dlg.is-danger, .dlg.t-erreur { border-color: var(--sang); }
+    .bb.is-danger .dlg-titre, .bb.t-erreur .dlg-titre { color: var(--sang); border-color: var(--sang); }
+    .dlg-message { margin: 0 0 1rem; font-size: 1.1rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+    .dlg-champ { display: flex; flex-direction: column; gap: .3rem; margin: 0 0 1rem; }
+    .dlg-champ label { font: 1.1rem var(--bb-capitales); color: var(--or); }
+    .bb .dlg-saisie { font-size: 1.1rem; }
+    .bb .dlg-saisie[aria-invalid="true"] { border-color: var(--sang); }
+    .dlg-erreur { margin: 0 0 1rem; color: var(--sang); }
+    .dlg-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
+    .bb.is-danger .dlg-principal { background: var(--sang); }
     /* Contenu sur mesure (Dialogue.fenetre / Dialogue.choisir) */
-    .dlg.is-large { width: min(640px, 100%); }
-    .dlg-corps:not(:empty) { margin: 0 0 14px; }
-    .dlg-corps { font-family: 'Lora', Georgia, serif; font-size: .95rem; line-height: 1.5; }
-    .dlg-choix { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .dlg-corps:not(:empty) { margin: 0 0 1rem; }
+    .dlg-choix { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
     .dlg-choix-opt { display: block; position: relative; }
-    .dlg-choix-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .dlg-choix-carte { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 9px 12px; cursor: pointer;
-        border: 1px solid rgba(122, 40, 40, .28); border-radius: 11px; background: rgba(255, 255, 255, .45); transition: border-color .14s, background .14s; }
-    .dlg-choix-opt input:checked + .dlg-choix-carte { border-color: var(--accent-color, #C49B35); background: rgba(196, 155, 53, .16); box-shadow: inset 0 0 0 1px rgba(196, 155, 53, .5); }
-    .dlg-choix-opt input:focus-visible + .dlg-choix-carte { outline: 2px solid var(--accent-color, #C49B35); outline-offset: 2px; }
+    .dlg .dlg-choix-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .dlg-choix-carte { display: flex; align-items: center; gap: .8rem; min-height: 3rem; padding: .6rem 1rem; cursor: pointer;
+        border: 1.5px solid var(--trait); border-radius: 14px 4px 12px 5px / 5px 12px 4px 14px; }
+    .dlg-choix-carte:hover { background: var(--creux); }
+    .dlg-choix-opt input:checked + .dlg-choix-carte { border-color: var(--or); background: var(--creux); box-shadow: inset 0 0 0 1.5px var(--or); }
+    .dlg-choix-opt input:focus-visible + .dlg-choix-carte { outline: 2px dashed var(--or); outline-offset: 2px; }
     .dlg-choix-opt input:disabled + .dlg-choix-carte { opacity: .45; cursor: not-allowed; }
     .dlg-choix-ico { flex: 0 0 auto; font-size: 1.15rem; line-height: 1; }
     .dlg-choix-txt { flex: 1 1 auto; min-width: 0; }
-    .dlg-choix-txt b { display: block; font-family: 'Cinzel', Georgia, serif; font-size: .92rem; font-weight: 600; }
-    .dlg-choix-txt i { display: block; font-style: normal; font-size: .82rem; opacity: .78; }
-    .dlg-choix-note { flex: 0 0 auto; font-size: .78rem; opacity: .7; white-space: nowrap; }
-    body.theme-dark .dlg-choix-carte { background: rgba(255, 255, 255, .05); border-color: rgba(196, 155, 53, .26); }
-    body.theme-dark .dlg-choix-opt input:checked + .dlg-choix-carte { background: rgba(196, 155, 53, .2); }
-    .dlg-btn { min-height: 44px; padding: 9px 18px; border-radius: 10px; font-family: 'Cinzel', Georgia, serif; font-weight: 600; font-size: .9rem; letter-spacing: .03em; cursor: pointer; }
-    .dlg-principal { color: var(--accent-color, #C49B35); background: linear-gradient(180deg, var(--primary-hover, #9c3333), var(--primary-color, #7A2828)); border: 1px solid rgba(196, 155, 53, .45); }
-    .dlg-principal:disabled { opacity: .45; cursor: not-allowed; }
-    .dlg-secondaire { color: var(--primary-color, #7A2828); background: transparent; border: 1px solid rgba(122, 40, 40, .35); }
-    .dlg-btn:focus-visible { outline: 2px solid var(--accent-color, #C49B35); outline-offset: 2px; }
-    .dlg.is-danger .dlg-principal { color: #fff; background: linear-gradient(180deg, #b3322c, #8a1c1c); border-color: #6d1414; }
-    .dlg.is-danger .dlg-sceau, .dlg.t-erreur .dlg-sceau { background: #8a1c26; }
-    .dlg.t-reussite .dlg-sceau { background: #3d7a3d; }
-    body.theme-dark .dlg { background: linear-gradient(158deg, #2a211a 0%, #1d1712 100%); border-color: rgba(196, 155, 53, .3); }
-    body.theme-dark .dlg-titre { color: var(--accent-color, #C49B35); }
-    body.theme-dark .dlg-saisie { background: rgba(255, 255, 255, .06); border-color: rgba(196, 155, 53, .3); }
-    body.theme-dark .dlg-secondaire { color: var(--accent-color, #C49B35); border-color: rgba(196, 155, 53, .35); }
-    body.theme-dark .dlg-erreur { color: #ff9b8f; }
+    .bb .dlg-choix-txt b { display: block; font: 1.2rem/1.25 var(--bb-texte); color: var(--encre); }
+    .dlg-choix-txt i { display: block; font-size: 1rem; opacity: .8; }
+    .dlg-choix-note { flex: 0 0 auto; opacity: .75; white-space: nowrap; }
     @keyframes dlgFondu { from { opacity: 0; } }
     @keyframes dlgSortie { to { opacity: 0; } }
     @keyframes dlgEntree { from { opacity: 0; transform: translateY(8px) scale(.97); } }
     @keyframes dlgMonte { from { transform: translateY(100%); } }
     @media (max-width: 700px) {
         .dlg-voile { align-items: flex-end; padding: 0; }
-        .dlg { width: 100%; max-height: 88vh; border-radius: 18px 18px 0 0; padding: 20px 18px calc(16px + env(safe-area-inset-bottom, 0px)); animation-name: dlgMonte; }
+        .dlg { width: 100%; max-height: 88vh; border-width: 2px 0 0; border-radius: 16px 10px 0 0; padding: 20px 18px calc(16px + env(safe-area-inset-bottom, 0px)); animation-name: dlgMonte; }
         .dlg-actions { flex-direction: column-reverse; }
-        .dlg-btn { width: 100%; }
+        .bb .dlg-btn { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) { .dlg-voile, .dlg-voile.sort, .dlg { animation: none !important; } }
     /* Un message qui arrive pendant une fenêtre ne doit pas couvrir ses boutons :
@@ -151,11 +134,8 @@
         const c = cfg.champ;
         const voile = document.createElement('div');
         voile.className = 'dlg-voile no-print';
-        voile.innerHTML = `<div class="dlg t-${cfg.type || 'info'}${cfg.danger ? ' is-danger' : ''}${cfg.large ? ' is-large' : ''}" role="${cfg.role || 'dialog'}" aria-modal="true" aria-labelledby="${id}-titre"${cfg.message ? ` aria-describedby="${id}-message"` : ''}>
-            <div class="dlg-tete">
-                <span class="dlg-sceau" aria-hidden="true">${esc(cfg.icone)}</span>
-                <h2 class="dlg-titre" id="${id}-titre">${esc(cfg.titre)}</h2>
-            </div>
+        voile.innerHTML = `<div class="bb dlg t-${cfg.type || 'info'}${cfg.danger ? ' is-danger' : ''}${cfg.large ? ' is-large' : ''}" role="${cfg.role || 'dialog'}" aria-modal="true" aria-labelledby="${id}-titre"${cfg.message ? ` aria-describedby="${id}-message"` : ''}>
+            <h2 class="dlg-titre" id="${id}-titre">${esc(cfg.titre)}</h2>
             ${cfg.message ? `<p class="dlg-message" id="${id}-message">${esc(cfg.message)}</p>` : ''}
             ${cfg.corps ? '<div class="dlg-corps"></div>' : ''}
             ${c ? `<div class="dlg-champ">
@@ -164,8 +144,8 @@
             </div>` : ''}
             <p class="dlg-erreur" id="${id}-erreur" role="alert" hidden></p>
             <div class="dlg-actions">
-                ${cfg.libelleAnnuler ? `<button type="button" class="dlg-btn dlg-secondaire" data-dlg="annuler">${esc(cfg.libelleAnnuler)}</button>` : ''}
-                <button type="button" class="dlg-btn dlg-principal" data-dlg="valider">${esc(cfg.libelleValider)}</button>
+                ${cfg.libelleAnnuler ? `<button type="button" class="bb-btn dlg-btn" data-dlg="annuler">${esc(cfg.libelleAnnuler)}</button>` : ''}
+                <button type="button" class="bb-btn bb-btn-plein dlg-btn dlg-principal" data-dlg="valider">${esc(cfg.libelleValider)}</button>
             </div>
         </div>`;
         const boite = voile.querySelector('.dlg');

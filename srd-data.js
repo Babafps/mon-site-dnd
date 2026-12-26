@@ -18,14 +18,14 @@
 (function () {
     'use strict';
 
-    const CACHE_NAME = 'srd-data-v3';
+    const CACHE_NAME = 'srd-data-v4';
     // L'ancienne réserve hors connexion contenait encore les classes et les sorts.
-    try { if ('caches' in window) ['srd-data-v1', 'srd-data-v2'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
+    try { if ('caches' in window) ['srd-data-v1', 'srd-data-v2', 'srd-data-v3'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
 
-    // Le site ne livre que les règles générales et les états. Tout le reste vient des
-    // joueurs (« Mon contenu ») : pour ces catégories, aucun fichier à télécharger.
-    const APPORTE_PAR_LES_JOUEURS = new Set(['classes', 'races', 'backgrounds', 'feats', 'spells',
-        'equipment', 'monsters', 'magic-items']);
+    // Le site livre les règles, les états, l'équipement, les objets magiques et les monstres
+    // du document officiel gratuit (SRD). Le reste vient des joueurs (« Mon contenu ») :
+    // pour ces catégories, aucun fichier à télécharger.
+    const APPORTE_PAR_LES_JOUEURS = new Set(['classes', 'races', 'backgrounds', 'feats', 'spells']);
     const memory = new Map();          // url -> données déjà analysées
     const inflight = new Map();        // url -> promesse en cours (évite les doublons)
 
@@ -185,6 +185,9 @@
         return id;
     }
 
+    /** Une création vaut pour une édition ; sans précision (anciennes créations), pour les deux. */
+    const hbIci = (e) => !e.edition || e.edition === edition;
+
     const isHb = (id) => String(id || '').startsWith(HB_PREFIX);
 
     /** Sous-titre affiché dans les listes et la recherche. */
@@ -212,7 +215,7 @@
     function hbIndexEntries() {
         const all = hbAll(), out = [];
         HOMEBREW_TYPES.forEach(t => {
-            (all[t.id] || []).forEach(e => {
+            (all[t.id] || []).filter(hbIci).forEach(e => {
                 const s = hbSubtitle(t.id, e);
                 out.push({ i: e.id, n: e.name, c: t.cat, s, t: hbSnippet(e),
                            f: fold(e.name + ' ' + s), p: 1 });
@@ -230,8 +233,8 @@
         const parents = new Set(HOMEBREW_TYPES.filter(t => t.cat === cat && !t.parent)
             .flatMap(t => (hbAll()[t.id] || []).map(e => e.id)));
         const nom = fold(parentName || '');
-        return (hbAll()[sub.id] || []).filter(e => e.parent === parentId
-            || (!!nom && !parents.has(e.parent) && fold(e.parent_name || '') === nom));
+        return (hbAll()[sub.id] || []).filter(e => hbIci(e) && (e.parent === parentId
+            || (!!nom && !parents.has(e.parent) && fold(e.parent_name || '') === nom)));
     }
 
     /** Greffe les enfants perso sur une entrée du SRD, sans toucher au cache. */
@@ -301,9 +304,10 @@
                 content: hbAll()
             }, null, 1);
         },
-        /** Import d'un fichier exporté. `mode` : 'merge' (défaut) ou 'replace'.
+        /** Import d'un fichier exporté. `mode` : 'merge' (défaut) ou 'replace' ;
+         *  `ed` : l'édition donnée aux entrées qui n'en ont pas.
          *  Renvoie le nombre d'entrées ajoutées / remplacées. */
-        importText(text, mode) {
+        importText(text, mode, ed) {
             let data;
             try { data = JSON.parse(text); }
             catch (e) { throw new Error('Ce fichier n’est pas du JSON valide.'); }
@@ -318,6 +322,7 @@
                 content[t.id].forEach(raw => {
                     if (!raw || !raw.name) return;
                     const e = Object.assign({}, raw, { source: 'perso' });
+                    if (ed && !e.edition) e.edition = ed;
                     if (!isHb(e.id)) e.id = hbNewId(t.id, e.name);
                     const i = list.findIndex(x => x.id === e.id);
                     if (i >= 0) { list[i] = e; replaced++; } else { list.push(e); added++; }
@@ -374,7 +379,7 @@
         const srd = d.entries || d.sections || [];
         if (cat === 'rules') return srd;
         const mine = HB_MAIN.filter(t => t.cat === cat)
-            .flatMap(t => (hbAll()[t.id] || []).map(e => withHbChildren(cat, Object.assign({}, e, { source: 'perso' }))));
+            .flatMap(t => (hbAll()[t.id] || []).filter(hbIci).map(e => withHbChildren(cat, Object.assign({}, e, { source: 'perso' }))));
         return srd.map(e => withHbChildren(cat, e)).concat(mine);
     }
 
@@ -682,7 +687,8 @@
         if (!e) return '<p>Entrée introuvable.</p>';
         renderSkipId = e.id || null;
         try {
-            return (e.source === 'perso' ? `<p class="rw-perso-line">${PERSO_BADGE} Créé par toi, absent du SRD.</p>` : '')
+            return (e.source === 'perso' ? `<p class="rw-perso-line">${PERSO_BADGE} Créé par toi ou venu d’un pack.</p>` : '')
+                 + (e.prerequisite ? `<p><b>Prérequis :</b> ${esc(e.prerequisite)}</p>` : '')
                  + renderBody(cat, e);
         } finally { renderSkipId = null; }
     }

@@ -877,11 +877,11 @@
         if (document.getElementById('maj-bandeau')) return;
         const b = document.createElement('div');
         b.id = 'maj-bandeau';
-        b.className = 'maj-bandeau no-print';
+        b.className = 'bb maj-bandeau no-print';
         b.setAttribute('role', 'status');
-        b.innerHTML = '<span class="maj-texte">\u2726 Nouvelle version disponible.</span>'
-            + '<button type="button" class="maj-btn" id="maj-recharger">Recharger</button>'
-            + '<button type="button" class="maj-plus-tard" id="maj-plus-tard" aria-label="Plus tard">\u2715</button>';
+        b.innerHTML = '<span class="maj-texte">Nouvelle version disponible.</span>'
+            + '<button type="button" class="bb-btn bb-btn-plein" id="maj-recharger">Recharger</button>'
+            + '<button type="button" class="bb-lien" id="maj-plus-tard">Plus tard</button>';
         document.body.appendChild(b);
         document.body.classList.add('maj-visible');
         b.querySelector('#maj-plus-tard').addEventListener('click', () => {

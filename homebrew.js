@@ -10,7 +10,9 @@
 // Règles, la loupe, l'autocomplétion et l'assistant de création traitent une
 // entrée perso comme une entrée de plus.
 //
-// Écran #homebrew-screen, ouvert depuis la page Règles (« ✍️ Mon contenu »).
+// Écran #homebrew-screen, ouvert depuis la page Règles (« Mon contenu ») : à gauche les
+// rubriques, à droite la liste d'une rubrique OU son formulaire, jamais les deux.
+// Il reprend l'habillage des règles (style-regles.css).
 // =====================================================
 (function () {
     'use strict';
@@ -23,6 +25,7 @@
     let currentType = 'classes';
     let editing = null;          // { type, entry, isNew }
     let lastScreen = 'rules-screen';
+    let retour = false;          // venu du « + » d'une rubrique des règles
 
     const ABILITIES = [['str', 'Force'], ['dex', 'Dextérité'], ['con', 'Constitution'],
                        ['int', 'Intelligence'], ['wis', 'Sagesse'], ['cha', 'Charisme']];
@@ -200,82 +203,89 @@
         const scr = document.createElement('div');
         scr.id = 'homebrew-screen';
         scr.className = 'screen-view hidden';
-        scr.innerHTML = `
-            <div class="rules-wrap hb-wrap">
-                <header class="rules-top hb-top">
-                    <button id="hb-back" class="rules-back" type="button">← Retour</button>
-                    <h1>Mon contenu</h1>
-                    <div class="hb-tools">
-                        <button id="hb-export" class="hb-tool" type="button" title="Enregistrer un fichier de sauvegarde">⬇️ Exporter</button>
-                        <button id="hb-import" class="hb-tool" type="button" title="Charger un fichier partagé">⬆️ Importer</button>
-                        <input type="file" id="hb-file" accept="application/json,.json" hidden>
-                    </div>
-                </header>
-                <nav id="hb-types" class="rules-cats hb-types"></nav>
-                <div class="rules-body hb-body">
-                    <div class="rules-list hb-list">
-                        <div class="hb-newrow">
-                            <button id="hb-new" class="hb-btn hb-primary" type="button">➕ Créer</button>
-                            <button id="hb-dup" class="hb-btn" type="button" title="Partir d’une entrée existante">📋 Copier une entrée</button>
+        scr.innerHTML = `<div class="bb rg" id="hb">
+            <header class="rg-haut">
+                <button id="hb-back" class="bb-lien" type="button">← Retour</button>
+                <div class="rg-outils">
+                    <button id="hb-export" class="bb-lien" type="button" title="Choisir des créations et en faire un fichier à partager">Exporter un pack</button>
+                    <button id="hb-import" class="bb-btn" type="button" title="Ouvrir le fichier d’un ami">Importer un pack</button>
+                </div>
+            </header>
+            <h1 class="rg-titre">Mon contenu</h1>
+            <div class="rg-rayons">
+                <nav id="hb-types" aria-label="Rubriques"></nav>
+                <section>
+                    <div id="hb-liste">
+                        <div class="rg-tete"><h2 class="rg-titre" id="hb-rubrique"></h2>
+                            <div class="rg-actions">
+                                <button id="hb-new" class="bb-btn bb-btn-plein" type="button"></button>
+                                <button id="hb-coller" class="bb-lien" type="button">Coller un texte</button>
+                                <button id="hb-dup" class="bb-lien" type="button">Partir d’un modèle</button>
+                            </div>
                         </div>
-                        <button id="hb-coller" class="hb-btn hb-coller" type="button">Coller le texte d’un sort</button>
                         <div id="hb-entries"></div>
                     </div>
-                    <article id="hb-editor" class="rules-detail hb-editor"></article>
-                </div>
-                <footer class="rules-foot hb-foot">
-                    Ce contenu reste dans ton navigateur et ton compte. Il n'est ni publié ni distribué
-                    par le site : n'y recopie que ce que tu as le droit d'utiliser à ta table.
-                </footer>
-            </div>`;
+                    <article id="hb-editor" class="hb-editor" hidden></article>
+                </section>
+            </div>
+            <footer class="rg-pied">Ce contenu reste dans ton navigateur et ton compte. Il n’est ni publié ni distribué par le site :
+                n’y recopie que ce que tu as le droit d’utiliser à ta table.</footer>
+        </div>`;
         document.body.appendChild(scr);
 
-        $('hb-types').innerHTML = HB().TYPES.map(t =>
-            `<button type="button" class="rules-cat hb-type" data-type="${t.id}">${t.icon} ${esc(t.label)}</button>`).join('');
         $('hb-types').addEventListener('click', (e) => {
-            const b = e.target.closest('.hb-type'); if (!b) return;
+            const b = e.target.closest('[data-type]'); if (!b) return;
+            e.preventDefault();
+            retour = false;
             openType(b.dataset.type);
         });
-        $('hb-back').addEventListener('click', () => window.navTo(lastScreen));
+        // D'un formulaire, « Retour » rend la liste ; de la liste, il rend l'écran d'avant.
+        $('hb-back').addEventListener('click', () => { if ($('hb-editor').hidden || retour) window.navTo(lastScreen); else openType(currentType); });
         $('hb-new').addEventListener('click', () => startNew());
         $('hb-dup').addEventListener('click', () => openDuplicate());
         $('hb-coller').addEventListener('click', () => ouvrirCollage());
         // Tout ce qu'on colle dans un formulaire est nettoyé au passage.
         $('hb-editor').addEventListener('paste', collerPropre);
-        $('hb-export').addEventListener('click', doExport);
-        $('hb-import').addEventListener('click', () => $('hb-file').click());
-        $('hb-file').addEventListener('change', doImport);
+        $('hb-export').addEventListener('click', () => window.Packs.exporter());
+        $('hb-import').addEventListener('click', () => window.Packs.choisir());
+        document.addEventListener('srd-homebrew-change', renderList);      // un pack importé, une autre fenêtre…
         $('hb-entries').addEventListener('click', onListClick);
     }
+
+    /** Montre la liste de la rubrique, ou son formulaire. */
+    function montrer(formulaire) {
+        $('hb-liste').hidden = formulaire;
+        $('hb-editor').hidden = !formulaire;
+        window.scrollTo(0, 0);
+    }
+    const PLURIEL = { classes: 'Classes', subclasses: 'Sous-classes', races: 'Races', subraces: 'Sous-races', backgrounds: 'Historiques', feats: 'Dons',
+        spells: 'Sorts', 'magic-items': 'Objets magiques', equipment: 'Équipement', monsters: 'Monstres', conditions: 'États' };
+    const UN = { classes: 'une classe', subclasses: 'une sous-classe', races: 'une race', subraces: 'une sous-race', backgrounds: 'un historique', feats: 'un don',
+        spells: 'un sort', 'magic-items': 'un objet magique', equipment: 'un objet', monsters: 'un monstre', conditions: 'un état' };
+    // Ce que le site livre déjà : on peut en partir pour faire une variante.
+    const MODELES = ['monsters', 'magic-items', 'equipment', 'conditions'];
 
     function openType(type) {
         currentType = type;
         editing = null;
-        document.querySelectorAll('.hb-type').forEach(b => b.classList.toggle('is-on', b.dataset.type === type));
+        $('hb-editor').innerHTML = '';
+        $('hb-rubrique').textContent = PLURIEL[type];
+        $('hb-new').textContent = 'Créer ' + UN[type];
         $('hb-coller').hidden = !LECTURES[type];
-        if (LECTURES[type]) $('hb-coller').textContent = LECTURES[type].titre;
+        $('hb-dup').hidden = !MODELES.includes(type);
         renderList();
-        const t = HB().TYPES.find(x => x.id === type) || {};
-        $('hb-editor').innerHTML = `<div class="rules-empty">`
-            + `${esc(t.label || '')} — choisis une entrée à modifier, ou crée‑en une.</div>`;
+        montrer(false);
     }
 
     function renderList() {
+        $('hb-types').innerHTML = HB().TYPES.map(t => `<div class="rg-rayon${t.id === currentType ? ' is-on' : ''}"><a href="#" data-type="${t.id}"${t.id === currentType ? ' aria-current="page"' : ''}>${window.Icones.svg(t.id)}${PLURIEL[t.id]}<span>${HB().list(t.id).length || ''}</span></a></div>`).join('');
+        const on = $('hb-types').querySelector('.is-on');
+        $('hb-types').scrollLeft = on.offsetLeft - 60;           // sur téléphone, les rubriques défilent de côté
         const list = HB().list(currentType);
-        const box = $('hb-entries');
-        if (!list.length) {
-            box.innerHTML = `<div class="rules-empty">Rien pour l'instant.</div>`;
-            return;
-        }
-        box.innerHTML = list.slice()
-            .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-            .map(e => `<div class="hb-row${editing && editing.entry.id === e.id ? ' is-on' : ''}" data-id="${esc(e.id)}">
-                    <button type="button" class="hb-row-main" data-act="edit" data-id="${esc(e.id)}">
-                        <span class="rules-item-name">${esc(e.name)}</span>
-                        <span class="rules-item-sub">${esc(HB().subtitle(currentType, e))}</span>
-                    </button>
-                    <button type="button" class="hb-row-del" data-act="del" data-id="${esc(e.id)}" title="Supprimer">🗑</button>
-                </div>`).join('');
+        $('hb-entries').innerHTML = list.length ? `<ul class="rg-livres hb-lignes">${list.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(e =>
+            `<li><button type="button" data-act="edit" data-id="${esc(e.id)}" title="Modifier">${window.Icones.svg(currentType)}<strong>${esc(e.name)}</strong><span>${esc([HB().subtitle(currentType, e), ED_COURT[e.edition || '']].filter(Boolean).join(', '))}</span></button>
+                <button type="button" class="bb-lien" data-act="del" data-id="${esc(e.id)}" aria-label="Supprimer ${esc(e.name)}">Supprimer</button></li>`).join('')}</ul>`
+            : `<p class="hb-rien">Rien ici pour l’instant. Crée ${UN[currentType]}, colle un texte que tu as déjà, ou importe le pack d’un ami.</p>`;
     }
 
     function onListClick(e) {
@@ -286,11 +296,19 @@
         const type = currentType;
         const index = HB().indexOf(type, entry.id);
         HB().remove(type, entry.id);
-        if (editing && editing.entry.id === entry.id) { editing = null; openType(type); }
         renderList();
         const undo = () => { HB().restore(type, entry, index); renderList(); };
         if (window.showUndoToast) window.showUndoToast(`« ${entry.name} » supprimé.`, undo);
         else if (window.showAppToast) window.showAppToast(`« ${entry.name} » supprimé.`, '#8a6320');
+    }
+
+    // Les règles changent d'une édition à l'autre : chaque création dit pour laquelle elle vaut.
+    const ED_COURT = { '2014': '5e', '2024': '5.5e', '': '5e et 5.5e' };
+    const ED_CHOIX = [['2014', '5e (2014)'], ['2024', '5.5e (2024)'], ['', 'Les deux']];
+    function champEdition(entry, isNew) {
+        const cur = entry.edition != null ? entry.edition : isNew ? window.SRD.getEdition() : '';
+        return `<div class="hb-field hb-large"><span class="hb-lbl">Pour quelles règles ?</span><div class="hb-chips" role="radiogroup" aria-label="Édition des règles">`
+            + ED_CHOIX.map(([v, nom]) => `<label class="hb-chip"><input type="radio" name="hb-edition" value="${v}"${v === cur ? ' checked' : ''}> ${nom}</label>`).join('') + '</div></div>';
     }
 
     function startNew() {
@@ -310,26 +328,25 @@
         if (type === 'equipment') aplatirEquipement(editing.entry);
         if (type === 'backgrounds') aplatirHistorique(editing.entry);
         entry = editing.entry;
-        const t = HB().TYPES.find(x => x.id === type) || {};
         const box = $('hb-editor');
         box.innerHTML = `
             <div class="hb-form" data-type="${type}">
-                <h2>${t.icon} ${isNew ? 'Nouveau' : 'Modifier'} — ${esc(t.label)}</h2>
-                <div class="hb-field">
+                <h2 class="rg-titre">${isNew ? 'Créer ' + UN[type] : 'Modifier « ' + esc(entry.name) + ' »'}</h2>
+                <div class="hb-field hb-large">
                     <label class="hb-lbl">Nom</label>
-                    <input class="hb-in" data-k="name" value="${esc(entry.name || '')}" placeholder="Nom de l'entrée">
+                    <input class="hb-in" data-k="name" value="${esc(entry.name || '')}" placeholder="Son nom">
                 </div>
+                ${champEdition(entry, isNew)}
                 ${SCHEMAS[type].map(f => f.si ? `<div data-si="${f.si}">${field(f, editing.entry)}</div>` : field(f, editing.entry)).join('')}
                 <div class="hb-actions">
-                    <button type="button" class="hb-btn hb-primary" data-hb="save">💾 Enregistrer</button>
-                    <button type="button" class="hb-btn" data-hb="cancel">Annuler</button>
+                    <button type="button" class="bb-btn bb-btn-plein" data-hb="save">Enregistrer</button>
+                    <button type="button" class="bb-btn" data-hb="cancel">Annuler</button>
                     <span class="hb-msg" id="hb-msg"></span>
                 </div>
             </div>`;
-        box.scrollTop = 0;
         wireForm(box, type);
+        montrer(true);
         allongerTout();
-        renderList();
     }
 
     // « V, S, M (une pincée de soufre) » : trois cases à cocher et le matériel.
@@ -347,10 +364,10 @@
     /** Une zone de texte aussi haute que son texte (jamais plus petite qu'au départ). */
     function allonger(el) {
         if (!el.offsetParent) return;                          // cachée : rien à mesurer
-        const box = $('hb-editor'), haut = box.scrollTop;
+        const haut = window.scrollY;
         el.style.height = 'auto';
         if (el.scrollHeight > el.clientHeight) el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
-        box.scrollTop = haut;                                  // la page ne saute pas pendant qu'on écrit
+        window.scrollTo(0, haut);                              // la page ne saute pas pendant qu'on écrit
     }
     const allongerTout = () => $('hb-editor')?.querySelectorAll('.hb-ta:not(#hb-colle)').forEach(allonger);
 
@@ -421,14 +438,15 @@
             default:
                 inner = '';
         }
-        return `<div class="hb-field">${lbl}${inner}</div>`;
+        const large = ['compo', 'lines', 'paras', 'line', 'abil', 'saves', 'skills'].includes(f.t);
+        return `<div class="hb-field${large ? ' hb-large' : ''}">${lbl}${inner}</div>`;
     }
 
     function namedList(f, items) {
         return `<div class="hb-field hb-named" data-named="${f.k}"${f.level ? ' data-level="1"' : ''}>
             <label class="hb-lbl">${esc(f.label)}</label>
             <div class="hb-named-rows">${items.map(it => namedRow(f, it)).join('')}</div>
-            <button type="button" class="hb-btn hb-add" data-hb="add-named">➕ Ajouter</button>
+            <button type="button" class="bb-lien" data-hb="add-named">Ajouter une ligne</button>
         </div>`;
     }
 
@@ -440,7 +458,7 @@
                 <input class="hb-in hb-named-name" data-nk="name" value="${esc(it.name || '')}" placeholder="Nom">
                 ${f.level ? `<input class="hb-in hb-num hb-named-lvl" type="number" min="1" max="20" data-nk="level"
                     value="${it.level || ''}" placeholder="Niv." title="Niveau d'obtention">` : ''}
-                <button type="button" class="hb-row-del" data-hb="del-named" title="Retirer">🗑</button>
+                <button type="button" class="bb-lien" data-hb="del-named">Retirer</button>
             </div>
             <textarea class="hb-in hb-ta" rows="3" data-nk="text" placeholder="Description">${esc(text)}</textarea>
         </div>`;
@@ -450,7 +468,7 @@
         box.querySelectorAll('[data-hb]').forEach(b => b.addEventListener('click', (ev) => {
             const act = b.dataset.hb;
             if (act === 'save') { saveForm(box, type); return; }
-            if (act === 'cancel') { editing = null; openType(type); return; }
+            if (act === 'cancel') { if (retour) window.navTo(lastScreen); else openType(type); return; }
             if (act === 'add-named') {
                 const wrap = b.closest('.hb-named');
                 const f = SCHEMAS[type].find(x => x.k === wrap.dataset.named) || {};
@@ -614,6 +632,8 @@
             if (el.type === 'number') { out[k] = v === '' ? null : Number(v); return; }
             out[k] = v.trim();
         });
+        out.edition = (box.querySelector('[name="hb-edition"]:checked') || {}).value || '';
+        if (!out.edition) delete out.edition;
         box.querySelectorAll('[data-compo]').forEach(b => { out[b.dataset.compo] = ecrireCompo(b); });
         box.querySelectorAll('[data-abil]').forEach(el => {
             const k = el.dataset.abil;
@@ -675,9 +695,15 @@
 
         try {
             const saved = HB().save(type, out);
-            editing = { type, entry: saved, isNew: false };
-            renderList();
-            msg('Enregistré. Ton entrée est maintenant dans la page Règles, la loupe et l’assistant.');
+            // Créé depuis une rubrique des règles : on y retourne, sur la nouvelle fiche.
+            if (retour) {
+                const t = HB().TYPES.find(x => x.id === type) || {};
+                retour = false;
+                window.RulesPage.revenir(t.cat, t.parent ? out.parent : saved.id, saved.edition);
+                if (window.showAppToast) window.showAppToast(`« ${saved.name} » enregistré.`, '#3d7a3d');
+                return;
+            }
+            openType(type);
             if (window.showAppToast) window.showAppToast(`« ${saved.name} » enregistré.`, '#3d7a3d');
         } catch (e) {
             msg(e.message, true);
@@ -758,51 +784,75 @@
             refus: 'Je ne reconnais pas un sort. Vérifie que tu as copié aussi le niveau, la portée et la durée.' },
         monsters: { titre: 'Coller le texte d’un monstre', lire: 'lireMonstre', repere: ['ac', 'hp', 'abilities'],
             aide: 'Copie un monstre depuis une page ou un PDF, de son nom jusqu’à sa dernière action, puis colle-le ici.',
-            refus: 'Je ne reconnais pas un monstre. Vérifie que tu as copié aussi la classe d’armure et les points de vie.' }
+            refus: 'Je ne reconnais pas un monstre. Vérifie que tu as copié aussi la classe d’armure et les points de vie.' },
+        'classes': { titre: 'Coller le texte d’une classe', lire: 'lireClasse', repere: ['hit_die', 'saves', 'features'],
+            aide: 'Copie la page d’une classe, de son nom jusqu’à la fin de ses aptitudes, avec sa table des niveaux, puis colle-la ici.',
+            refus: 'Je ne reconnais pas une classe. Vérifie que tu as copié aussi le dé de vie, les maîtrises et les aptitudes.' },
+        'subclasses': { titre: 'Coller le texte d’une sous-classe', lire: 'lireSousClasse', repere: ['features'],
+            aide: 'Copie une seule sous-classe, de son nom jusqu’à sa dernière aptitude, puis colle-la ici.',
+            refus: 'Je ne reconnais pas une sous-classe. Chaque aptitude doit avoir son titre sur une ligne à part.' },
+        'races': { titre: 'Coller le texte d’une race', lire: 'lireRace', repere: ['speed', 'traits'],
+            aide: 'Copie une race ou une espèce, de son nom jusqu’à son dernier trait, puis colle-la ici.',
+            refus: 'Je ne reconnais pas une race. Vérifie que tu as copié aussi la vitesse, la taille et les traits.' },
+        'subraces': { titre: 'Coller le texte d’une sous-race', lire: 'lireSousRace', repere: ['traits'],
+            aide: 'Copie une seule sous-race, de son nom jusqu’à son dernier trait, puis colle-la ici.',
+            refus: 'Je ne reconnais pas une sous-race. Vérifie que tu as copié aussi ses traits.' },
+        'backgrounds': { titre: 'Coller le texte d’un historique', lire: 'lireHistorique', repere: ['skills', 'equipment_text'],
+            aide: 'Copie un historique, de son nom jusqu’à la fin de sa description, puis colle-le ici.',
+            refus: 'Je ne reconnais pas un historique. Vérifie que tu as copié aussi les compétences et l’équipement.' },
+        'feats': { titre: 'Coller le texte d’un don', lire: 'lireDon', repere: ['desc'],
+            aide: 'Copie un don, de son nom jusqu’à la fin de sa description, puis colle-le ici.',
+            refus: 'Il me faut le nom du don, puis sa description à la ligne.' },
+        'magic-items': { titre: 'Coller le texte d’un objet magique', lire: 'lireObjetMagique', repere: ['type', 'rarity'],
+            aide: 'Copie un objet magique, de son nom jusqu’à la fin de sa description, puis colle-le ici.',
+            refus: 'Je ne reconnais pas un objet magique. Vérifie que tu as copié aussi la ligne du type et de la rareté.' },
+        'equipment': { titre: 'Coller le texte d’un objet', lire: 'lireEquipement', repere: [],
+            aide: 'Copie une arme, une armure ou un objet : sa fiche, ou sa ligne dans un tableau. Puis colle-le ici.',
+            refus: 'Je ne trouve ni prix, ni poids, ni dégâts, ni description. Copie la ligne entière de l’objet.' },
+        'conditions': { titre: 'Coller le texte d’un état', lire: 'lireEtat', repere: ['desc'],
+            aide: 'Copie un état, de son nom jusqu’à son dernier effet, puis colle-le ici.',
+            refus: 'Il me faut le nom de l’état, puis ses effets à la ligne.' }
     };
 
     function ouvrirCollage() {
         const type = currentType, L = LECTURES[type];
-        // Sur téléphone, la liste est au-dessus : on descend jusqu'à la zone.
-        const montrer = () => { if (window.innerWidth < 860) $('hb-editor').scrollIntoView({ block: 'start' }); };
         editing = null;
-        renderList();
         const box = $('hb-editor');
         box.innerHTML = `<div class="hb-form">
-            <h2>${L.titre}</h2>
+            <h2 class="rg-titre">${L.titre}</h2>
             <p class="hb-note">${L.aide}
             Les liens, les petits numéros et les tirets inutiles s’enlèvent tout seuls.</p>
             <textarea class="hb-in hb-ta" id="hb-colle" rows="14" aria-label="Texte à coller"></textarea>
             <div class="hb-actions">
-                <button type="button" class="hb-btn hb-primary" id="hb-colle-ok">Remplir les cases</button>
-                <button type="button" class="hb-btn" id="hb-colle-non">Annuler</button>
+                <button type="button" class="bb-btn bb-btn-plein" id="hb-colle-ok">Remplir les cases</button>
+                <button type="button" class="bb-btn" id="hb-colle-non">Annuler</button>
                 <span class="hb-msg" id="hb-msg" aria-live="polite"></span>
             </div>
         </div>`;
-        box.scrollTop = 0;
-        $('hb-colle-non').addEventListener('click', () => openType(type));
+        montrer(true);
+        $('hb-colle-non').addEventListener('click', () => { if (retour) window.navTo(lastScreen); else openType(type); });
         $('hb-colle-ok').addEventListener('click', () => {
             const texte = $('hb-colle').value;
             if (!texte.trim()) { msg('Colle d’abord un texte.', true); return; }
-            const { entree, manque } = window.CollerTexte[L.lire](texte);
-            if (L.repere.every(k => manque.some(m => m.k === k))) {
+            const { entree, manque, note, reconnu } = window.CollerTexte[L.lire](texte);
+            if (reconnu === false || (L.repere.length && L.repere.every(k => manque.some(m => m.k === k)))) {
                 msg(L.refus, true);
                 return;
             }
             openEditor(type, entree, true);
-            montrer();
             const form = box.querySelector('.hb-form');
             form.querySelector('h2').insertAdjacentHTML('afterend', `<p class="hb-colle-bilan">${manque.length
                 ? `Cases remplies. Je n’ai pas trouvé ${esc(manque.map(m => m.nom).join(', '))} : regarde les cases entourées.`
-                : 'Toutes les cases sont remplies.'} Relis avant d’enregistrer.</p>`);
+                : 'Toutes les cases sont remplies.'} ${note ? esc(note) + ' ' : ''}Relis avant d’enregistrer.</p>`);
             manque.forEach(({ k }) => {
-                const c = form.querySelector(`[data-k="${k}"], [data-compo="${k}"], [data-abil="${k}"], [data-named="${k}"] .hb-add`); if (!c) return;
+                const cases = { saves: '[data-save]', skills: '[data-skill]' }[k];
+                const c = form.querySelector(`[data-k="${k}"], [data-compo="${k}"], [data-abil="${k}"], [data-named="${k}"] .hb-add`)
+                    || (cases && form.querySelector(cases)?.closest('.hb-field')); if (!c) return;
                 c.classList.add('hb-a-voir');
                 ['input', 'change', 'click'].forEach(ev => c.addEventListener(ev, () => c.classList.remove('hb-a-voir'), { once: true }));
             });
         });
         $('hb-colle').focus({ preventScroll: true });
-        montrer();
     }
 
     // =====================================================
@@ -812,16 +862,16 @@
         const t = HB().TYPES.find(x => x.id === currentType) || {};
         const box = $('hb-editor');
         box.innerHTML = `<div class="hb-form">
-            <h2>📋 Copier une entrée existante</h2>
-            <p class="hb-note">Pratique pour partir d’une entrée déjà là et en faire une variante.
-            La copie devient un contenu personnel : l'originale n'est pas touchée.</p>
-            <div class="hb-field">
-                <label class="hb-lbl">Chercher dans « ${esc(t.label)} »</label>
-                <input class="hb-in" id="hb-dup-q" placeholder="Deux lettres suffisent…" autocomplete="off">
+            <h2 class="rg-titre">Partir d’un modèle</h2>
+            <p class="hb-note">Choisis dans les ${PLURIEL[currentType].toLowerCase()} du site : le formulaire se remplit, et tu changes ce que tu veux. L’original ne bouge pas.</p>
+            <div class="hb-field hb-large">
+                <label class="hb-lbl" for="hb-dup-q">Son nom</label>
+                <input type="search" class="hb-in" id="hb-dup-q" placeholder="Deux lettres suffisent" autocomplete="off">
             </div>
             <div id="hb-dup-res" class="hb-dup-res"></div>
-            <div class="hb-actions"><button type="button" class="hb-btn" id="hb-dup-cancel">Annuler</button></div>
+            <div class="hb-actions"><button type="button" class="bb-btn" id="hb-dup-cancel">Annuler</button></div>
         </div>`;
+        montrer(true);
         $('hb-dup-cancel').addEventListener('click', () => openType(currentType));
         let token = 0;
         $('hb-dup-q').addEventListener('input', async (e) => {
@@ -830,15 +880,13 @@
             if (q.length < 2) { $('hb-dup-res').innerHTML = ''; return; }
             let res = [];
             try { res = await window.SRD.search(q, { limit: 40, category: t.cat }); }
-            catch (err) { $('hb-dup-res').innerHTML = `<div class="rules-empty">${esc(err.diagnostic || err.message)}</div>`; return; }
+            catch (err) { $('hb-dup-res').innerHTML = `<p>${esc(err.diagnostic || err.message)}</p>`; return; }
             if (mine !== token) return;
             const wanted = res.filter(r => !r.perso && matchesType(currentType, r));
             $('hb-dup-res').innerHTML = wanted.length
-                ? wanted.map(r => `<button type="button" class="rules-item" data-id="${esc(r.id)}">
-                        <span class="rules-item-name">${esc(r.name)}</span>
-                        <span class="rules-item-sub">${esc(r.subtitle)}</span></button>`).join('')
-                : `<div class="rules-empty">Aucun résultat.</div>`;
-            $('hb-dup-res').querySelectorAll('.rules-item').forEach(b =>
+                ? `<ul class="rg-livres">${wanted.map(r => `<li><button type="button" data-id="${esc(r.id)}">${window.Icones.svg(currentType)}<strong>${esc(r.name)}</strong><span>${esc(r.subtitle)}</span></button></li>`).join('')}</ul>`
+                : '<p>Aucun résultat.</p>';
+            $('hb-dup-res').querySelectorAll('[data-id]').forEach(b =>
                 b.addEventListener('click', () => duplicateFrom(t.cat, b.dataset.id)));
         });
         setTimeout(() => $('hb-dup-q').focus(), 50);
@@ -859,7 +907,7 @@
         catch (e) { msg(e.message, true); return; }
         if (!src) return;
         const copy = JSON.parse(JSON.stringify(src));
-        delete copy.id; delete copy.source; delete copy._type;
+        delete copy.id; delete copy.source; delete copy._type; delete copy.edition;
         copy.name = (copy.name || '') + ' (variante)';
         // Les sous-entrées se créent séparément : on ne les recopie pas.
         delete copy.subclasses; delete copy.subraces;
@@ -932,51 +980,16 @@
     }
 
     // =====================================================
-    // Export / import
-    // =====================================================
-    function doExport() {
-        if (!HB().count()) {
-            if (window.showAppToast) window.showAppToast('Rien à exporter pour l’instant.', '#8a6320');
-            return;
-        }
-        const blob = new Blob([HB().exportText()], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `mon-contenu-dnd-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
-
-    function doImport(e) {
-        const file = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            let r;
-            try { r = HB().importText(String(reader.result), 'merge'); }
-            catch (err) {
-                if (window.showAppToast) window.showAppToast(err.message, '#c0392b');
-                else window.Dialogue.informer({ titre: 'Import impossible', message: err.message, type: 'erreur' });
-                return;
-            }
-            renderList();
-            const txt = `${r.added} ajout${r.added > 1 ? 's' : ''}`
-                      + (r.replaced ? `, ${r.replaced} mise${r.replaced > 1 ? 's' : ''} à jour` : '');
-            if (window.showAppToast) window.showAppToast('Import terminé : ' + txt + '.', '#3d7a3d');
-        };
-        reader.onerror = () => {
-            if (window.showAppToast) window.showAppToast('Lecture du fichier impossible.', '#c0392b');
-        };
-        reader.readAsText(file);
-    }
-
-    // =====================================================
-    function open(fromScreen, type) {
+    /** `action` : 'nouveau', 'coller' ou 'modifier' (avec `id`), pour arriver droit au but. */
+    function open(fromScreen, type, action, id) {
         build();
         lastScreen = fromScreen || 'rules-screen';
         window.navTo('homebrew-screen');
         openType(type || currentType);
+        retour = !!action;
+        if (action === 'nouveau') { startNew(); $('hb-editor').querySelector('[data-k="name"]')?.focus({ preventScroll: true }); }
+        if (action === 'coller') ouvrirCollage();
+        if (action === 'modifier' && HB().get(currentType, id)) openEditor(currentType, HB().get(currentType, id), false);
     }
 
     window.Homebrew = { open };

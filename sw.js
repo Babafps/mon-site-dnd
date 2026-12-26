@@ -15,7 +15,7 @@
 // `srd-data-v3` appartient à srd-data.js (les règles hors connexion) : on n'y
 // touche jamais, ni pour écrire ni pour purger.
 // =====================================================
-const VERSION = 'v21';
+const VERSION = 'v24';
 const CACHE = 'dnd-companion-' + VERSION;
 const DELAI_RESEAU = 2500;
 
@@ -36,7 +36,7 @@ const ESSENTIEL = [
     // À la demande (LOT 10)
     './secrets.js', './secrets-monde.js', './exploits-suivi.js', './secrets-plus.js', './secrets-absurdes.js',
     './hero-card.js', './hero-card-styles.js',
-    './fiche-layout.js', './print-sheet.js', './sheet-io.js', './homebrew.js', './coller-texte.js', './createur-objet.js', './rules-page.js',
+    './fiche-layout.js', './print-sheet.js', './sheet-io.js', './homebrew.js', './coller-texte.js', './coller-contenu.js', './packs.js', './createur-objet.js', './regles-icones.js', './regles-livre.js', './regles-rayons.js', './rules-page.js',
     './help.js', './pj-tutorial.js', './legal.js',
     './style-carte-heros.css', './style-regles.css', './style-contenu-perso.css', './style-createur.css', './style-export-import.css',
     './style-legal.css', './style-aide.css', './style-assistant.css', './style-multiclasse.css', './style-jets.css',

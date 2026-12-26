@@ -371,7 +371,7 @@
     /** La même chose, à la forme de « Mon contenu ». */
     function pourContenu() {
         const m = magie(), noms = { arme: 'Arme', armure: 'Armure', bouclier: 'Armure (bouclier)', porte: 'Objet merveilleux', potion: 'Potion', parchemin: 'Parchemin', baguette: 'Baguette', objet: 'Objet merveilleux' };
-        const e = { name: o.nom.trim(), genre: o.genre, category: estArme() ? 'weapon' : estArmure() ? 'armor' : 'adventuring-gear', cost: o.valeur.trim(),
+        const e = { name: o.nom.trim(), edition: window.SRD.getEdition(), genre: o.genre, category: estArme() ? 'weapon' : estArmure() ? 'armor' : 'adventuring-gear', cost: o.valeur.trim(),
             weight_kg: parseFloat(String(o.poids).replace(',', '.')) || null, desc: o.desc.split(/\n{2,}/).map(s => s.trim()).filter(Boolean) };
         const portee = o.portee ? { normal: +o.portee, long: +o.porteeMax || undefined } : null;
         if (estArme()) Object.assign(e, { weapon_category: 'Simple', weapon_range: o.usage === 'ranged' ? 'Ranged' : 'Melee', damage: { dice: o.des.trim(), type: o.typeDegats },

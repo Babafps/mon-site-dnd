@@ -218,9 +218,9 @@
                     }</select></label>
                     <p class="seance-apercu" aria-live="polite"></p>
                     <div class="seance-agenda">
-                        <button type="button" class="dlg-btn dlg-secondaire" data-seance="ics">📥 Ajouter à l’agenda (.ics)</button>
-                        <a class="dlg-btn dlg-secondaire" data-seance="google" href="#" target="_blank" rel="noopener noreferrer">Google Agenda ↗</a>
-                        ${actuelle ? '<button type="button" class="dlg-btn dlg-secondaire seance-effacer" data-seance="effacer">Effacer la séance</button>' : ''}
+                        <button type="button" class="bb-btn dlg-btn" data-seance="ics">📥 Ajouter à l’agenda (.ics)</button>
+                        <a class="bb-btn dlg-btn" data-seance="google" href="#" target="_blank" rel="noopener noreferrer">Google Agenda ↗</a>
+                        ${actuelle ? '<button type="button" class="bb-btn dlg-btn seance-effacer" data-seance="effacer">Effacer la séance</button>' : ''}
                     </div>`;
                 const apercu = form.querySelector('.seance-apercu');
                 const google = form.querySelector('[data-seance="google"]');

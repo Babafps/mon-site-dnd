@@ -288,7 +288,7 @@
                     + `<section class="tr-bloc" aria-labelledby="tr-h-liens">
                         <h3 id="tr-h-liens">Et aussi</h3>
                         <div class="tr-liens">
-                            <button type="button" class="dlg-btn dlg-secondaire" data-tr="vitrine"${fiche ? '' : ' disabled aria-describedby="tr-vitrine-note"'}>🃏 Vitrine des styles</button>
+                            <button type="button" class="bb-btn dlg-btn" data-tr="vitrine"${fiche ? '' : ' disabled aria-describedby="tr-vitrine-note"'}>🃏 Vitrine des styles</button>
                         </div>
                         ${fiche ? '' : '<p class="tr-note" id="tr-vitrine-note">Ouvre une fiche pour voir la vitrine des styles sur ton héros.</p>'}
                     </section>`;

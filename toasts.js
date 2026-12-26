@@ -1,7 +1,7 @@
 // =====================================================
-// toasts.js — les messages éphémères, sur parchemin
+// toasts.js — les messages éphémères
 //
-// Deux piles, un seul parchemin : en bas les messages de l'application
+// Deux piles, un seul style : en bas les messages de l'application
 // (`showAppToast`), en haut les murmures des secrets (`SecretsUI.murmure`,
 // exploits.js). Chaque pile a sa file d'attente : quand elle est pleine, le
 // message suivant patiente au lieu d'en chasser un autre. Un message identique
@@ -11,17 +11,17 @@
 // appels deviennent des types — réussite, erreur, info — qui fixent le sceau,
 // la durée et l'annonce aux lecteurs d'écran (une erreur est annoncée tout de
 // suite). On peut aussi passer le type lui-même : showAppToast('…', 'erreur').
-// Un emoji en tête du message devient le sceau.
+// Un emoji en tête du message est retiré : le dessin du type suffit.
 //
-// Le style vit dans style.css (« Toasts sur parchemin »).
+// Le style vit dans style.css (« Notifications »).
 // =====================================================
 (function () {
     'use strict';
 
     const TYPES = {
-        reussite: { sceau: '✓', duree: 3200 },
-        info:     { sceau: '✦', duree: 3600 },
-        erreur:   { sceau: '!', duree: 6000 }
+        reussite: { sceau: 'M5 17L13 25L28 6', duree: 3200 },
+        info:     { sceau: 'M16 3C17 11 20 15 29 16C20 17 17 21 16 29C15 21 12 17 3 16C12 15 15 11 16 3', duree: 3600 },
+        erreur:   { sceau: 'M16 4L15.5 20M15.8 27V27.4', duree: 6000 }
     };
     // Les couleurs employées par les appels existants.
     const COULEURS = {
@@ -68,7 +68,7 @@
         let icone = o.icone;
         if (!icone) {
             const m = texte.match(EMOJI_TETE);
-            if (m && m[0].length < texte.length) { icone = m[1]; texte = texte.slice(m[0].length); }
+            if (m && m[0].length < texte.length) { if (nom === 'haut') icone = m[1]; texte = texte.slice(m[0].length); }
         }
         const cle = [nom, type, o.humeur || '', o.titre || '', texte].join('|');
 
@@ -78,12 +78,13 @@
         if (patiente) return patiente._api;
 
         const el = document.createElement('div');
-        el.className = 'tst t-' + type + (o.humeur ? ' h-' + o.humeur : '');
+        el.className = 'bb tst t-' + type + (o.humeur ? ' h-' + o.humeur : '');
         el.setAttribute('role', type === 'erreur' ? 'alert' : 'status');
         const sceau = document.createElement('span');
         sceau.className = 'tst-sceau';
         sceau.setAttribute('aria-hidden', 'true');
-        sceau.textContent = icone || TYPES[type].sceau;
+        if (icone) sceau.textContent = icone;
+        else sceau.innerHTML = `<svg viewBox="0 0 32 32"><path d="${TYPES[type].sceau}"/></svg>`;
         const corps = document.createElement('span');
         corps.className = 'tst-texte';
         if (o.titre) {

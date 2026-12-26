@@ -1,0 +1,68 @@
+// =====================================================
+// regles-icones.js — les petits dessins au trait des règles et de « Mon contenu ».
+//
+// Chaque dessin tient dans un carré de 32 sur 32 et prend la couleur du texte autour.
+// `Icones.svg('Dragon')` rend le dessin, ou '' s'il n'existe pas (on garde alors le mot seul).
+// =====================================================
+(function () {
+    'use strict';
+    const EPEE = 'M27 4L12 19M27 4L26 9L14 21M27 4L22 5L10 17M7 16L16 25M11 20L5 27M4 25L7 28',
+        BOUCLIER = 'M16 4C12 7 8 7 5 7C5 17 8 25 16 29C24 25 27 17 27 7C24 7 20 7 16 4M16 8V25M9 14H23',
+        ROULEAU = 'M9 5H25C22 7 23 11 23 14V24C23 28 20 28 18 27H6C10 26 9 22 9 18V9C9 5 5 5 5 9V11H9M13 11H19M13 15H19M13 19H18',
+        ETOILE = 'M16 3C17 11 20 15 29 16C20 17 17 21 16 29C15 21 12 17 3 16C12 15 15 11 16 3',
+        TETE = 'M16 4C11 4 10 8 10 11C10 16 13 19 16 19C19 19 22 16 22 11C22 8 21 4 16 4M4 29C5 23 9 21 13 20M28 29C27 23 23 21 19 20',
+        SPIRALE = 'M17 16C16 14 13 15 13 17C13 21 19 21 21 17C23 11 17 7 12 9C5 12 5 21 10 25C16 29 25 26 27 19',
+        GEMME = 'M9 6H23L29 13L16 28L3 13L9 6M3 13H29M12 13L16 27L20 13L16 6L12 13';
+    const PIECE = (x, y) => `M${x} ${y}C${x} ${y - 4} ${x + 12} ${y - 4} ${x + 12} ${y}C${x + 12} ${y + 4} ${x} ${y + 4} ${x} ${y}V${y + 3}C${x} ${y + 7} ${x + 12} ${y + 7} ${x + 12} ${y + 3}V${y}`;
+    const DESSINS = {
+        // Monstres
+        'Bête': 'M16 16C11 16 8 21 8 24C8 28 13 28 16 26C19 28 24 28 24 24C24 21 21 16 16 16M7 13C4 13 4 18 6 19C9 19 9 14 7 13M25 13C28 13 28 18 26 19C23 19 23 14 25 13M12 5C9 6 10 12 12 12C15 11 14 5 12 5M20 5C23 6 22 12 20 12C17 11 18 5 20 5',
+        'Dragon': 'M3 28C4 15 13 6 29 3C25 7 25 11 27 14C22 13 19 16 20 20C16 18 12 20 12 25C9 23 6 24 3 28M29 3L12 25M29 3L20 20',
+        'Humanoïde': TETE,
+        'Monstruosité': 'M10 3C7 12 10 18 5 29M17 3C14 13 17 19 13 29M24 3C22 13 25 19 21 29',
+        'Fiélon': 'M9 13C4 12 3 7 5 3C7 7 9 8 12 8M23 13C28 12 29 7 27 3C25 7 23 8 20 8M12 8C15 7 17 7 20 8M9 12C7 20 11 26 16 29C21 26 25 20 23 12M12 15L15 17M20 15L17 17M13 22C15 23 17 23 19 22',
+        'Mort-vivant': 'M16 4C8 4 5 9 5 14C5 18 7 20 9 21V26H23V21C25 20 27 18 27 14C27 9 24 4 16 4M12 13C9 13 9 18 12 18C14 17 14 13 12 13M20 13C23 13 23 18 20 18C18 17 18 13 20 13M16 18L15 21H17L16 18M13 26V23M16 26V23M19 26V23',
+        'Élémentaire': 'M17 3C19 9 25 12 25 20C25 26 21 29 16 29C11 29 7 26 7 20C7 16 9 14 11 11C12 14 13 15 14 15C16 12 15 7 17 3M16 29C12 26 13 22 16 19C19 22 20 26 16 29',
+        'Géant': 'M5 28L16 15M8 30L19 18M5 28L8 30M16 15C15 9 19 3 25 4C30 6 29 13 25 16C23 18 21 18 19 18M20 8L22 10M25 8L24 11M21 14L22 12',
+        'Artificiel': 'M16 9C8 9 8 23 16 23C24 23 24 9 16 9M16 13C13 13 13 19 16 19C19 19 19 13 16 13M16 9V4M16 23V28M9 16H4M23 16H28M11 11L7 7M21 11L25 7M11 21L7 25M21 21L25 25',
+        'Plante': 'M5 28C9 20 14 14 21 10M8 22C5 12 12 5 27 4C28 17 21 25 11 22M14 15L14 10M18 12L23 13M12 17L18 18',
+        'Fée': 'M4 16C5 7 11 4 16 4C22 4 27 8 28 16C21 18 11 18 4 16M12 17C13 21 12 25 11 28H21C20 25 19 21 20 17M10 9C8 10 9 13 11 12C12 11 12 9 10 9M19 8C17 9 18 12 20 11C22 10 21 8 19 8',
+        'Céleste': 'M16 10C8 10 8 22 16 22C24 22 24 10 16 10M16 6V2M16 26V30M6 16H2M26 16H30M9 9L6 6M23 9L26 6M9 23L6 26M23 23L26 26',
+        'Nuée': 'M3 9L6 7L8 9L10 7L13 9M18 6L21 4L23 6L25 4L28 6M9 18L12 16L14 18L16 16L19 18M21 14L23 13L25 14L27 13L29 14M4 26L7 24L9 26L11 24L14 26M19 26L22 24L24 26L26 24L29 26',
+        'Aberration': 'M3 14C9 6 23 6 29 14C23 22 9 22 3 14M16 9C11 9 11 19 16 19C21 19 21 9 16 9M16 12V16M9 21C8 24 10 26 7 29M16 22C17 25 15 27 16 30M23 21C24 24 22 26 25 29',
+        'Vase': 'M4 27C3 21 7 21 8 16C9 9 12 6 16 6C21 6 22 11 24 16C25 20 29 21 28 27C21 29 11 29 4 27M13 13C11 13 11 16 13 16C15 16 15 13 13 13M20 17C18 17 18 20 20 20C22 20 22 17 20 17M11 22C14 24 17 24 19 23',
+        // Objets magiques et équipement
+        'Objet merveilleux': ETOILE, 'Arme': EPEE, 'Armes': EPEE, 'Armure': BOUCLIER, 'Armures': BOUCLIER, 'Parchemin': ROULEAU,
+        'Anneau': 'M16 12C5 12 5 29 16 29C27 29 27 12 16 12M16 15C9 15 9 26 16 26C23 26 23 15 16 15M12 8L14 4H18L20 8L16 12L12 8M12 8H20',
+        'Potion': 'M13 4H19M14 4V12C8 14 6 18 6 22C6 28 11 29 16 29C21 29 26 28 26 22C26 18 24 14 18 12V4M7 20C12 18 19 22 25 19M13 24H13.3M18 25H18.3',
+        'Baguette': 'M5 28L19 14M7 30L21 16M5 28L7 30M19 14L21 16M24 3V11M20 7H28M27 17V21M25 19H29M13 5V9M11 7H15',
+        'Bâton': 'M8 30L19 12C22 6 18 2 14 4C10 6 12 11 16 10M10 30L21 13C25 5 19 0 13 2M8 30H10',
+        'Sceptre': 'M6 28L17 17M8 30L19 19M6 28L8 30M16 15L21 20M22 5C16 5 15 14 21 16C28 17 30 7 22 5M22 5C19 9 20 13 21 16M16 11C20 12 24 11 28 9',
+        'Matériel d’aventurier': 'M8 13C8 7 12 6 16 6C20 6 24 7 24 13V28H8V13M12 6C12 2 20 2 20 6M8 15C13 18 19 18 24 15M12 20H20V25H12V20M8 18H5V26H8M24 18H27V26H24M16 16V18',
+        'Outils': 'M5 26L17 13M8 29L20 16M5 26L8 29M14 9L20 3L29 11L25 15L22 13L20 16L17 13L14 9',
+        'Montures et véhicules': 'M9 28L5 27C3 17 5 4 16 4C27 4 29 17 27 27L23 28L22 24C24 17 23 9 16 9C9 9 8 17 10 24L9 28M7 20H7.3M8 12H8.3M16 6.5H16.3M24 12H24.3M25 20H25.3',
+        // Prix, harmonisation
+        'Moins de 1 po': PIECE(10, 16),
+        'De 1 à 10 po': PIECE(4, 20) + PIECE(16, 12),
+        'De 10 à 100 po': PIECE(3, 22) + PIECE(17, 22) + PIECE(10, 11),
+        'Plus de 100 po': 'M12 9C6 14 4 19 4 23C4 28 9 29 16 29C23 29 28 28 28 23C28 19 26 14 20 9M12 9L10 4C14 6 18 6 22 4L20 9M12 9H20M18 16C14 15 13 18 16 19C19 20 18 23 14 22M16 14V24',
+        'À harmoniser': 'M12 8C2 8 2 24 12 24C22 24 22 8 12 8M20 8C10 8 10 24 20 24C30 24 30 8 20 8',
+        'Sans harmonisation': 'M16 7C5 7 5 25 16 25C27 25 27 7 16 7',
+        // Les types de « Mon contenu »
+        classes: EPEE, subclasses: BOUCLIER, races: TETE, subraces: TETE, backgrounds: ROULEAU, conditions: SPIRALE,
+        feats: 'M16 4L20 12L29 13L22 19L24 28L16 23L8 28L10 19L3 13L12 12L16 4',
+        spells: 'M5 28L19 14M7 30L21 16M5 28L7 30M19 14L21 16M24 3V11M20 7H28M27 17V21M25 19H29M13 5V9M11 7H15',
+        'magic-items': ETOILE,
+        equipment: 'M8 13C8 7 12 6 16 6C20 6 24 7 24 13V28H8V13M12 6C12 2 20 2 20 6M8 15C13 18 19 18 24 15M12 20H20V25H12V20'
+    };
+    DESSINS.monsters = DESSINS.Dragon;
+    // Les raretés : la même pierre, taillée dans sa couleur.
+    const RARETES = { 'Courant': 'courant', 'Peu courant': 'peu', 'Rare': 'rare', 'Très rare': 'tres', 'Légendaire': 'legende', 'Artefact': 'artefact', 'Variable': 'courant' };
+
+    /** `rarete` : le nom d'une rareté, pour teinter le dessin. */
+    function svg(nom, rarete) {
+        const trait = RARETES[nom] ? GEMME : DESSINS[nom], teinte = RARETES[rarete || nom];
+        return trait ? `<svg class="ico${teinte ? ' ico-' + teinte : ''}" viewBox="0 0 32 32" aria-hidden="true"><path d="${trait}"/></svg>` : '';
+    }
+    window.Icones = { svg };
+})();

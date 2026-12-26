@@ -3458,11 +3458,9 @@ body.theme-dark #rules-search { background: #2a2118; }
 #app-toast-undo {
     position: fixed; bottom: 92px; left: 50%;
     transform: translateX(-50%) translateY(20px);
-    display: flex; align-items: center; gap: 14px;
-    padding: 11px 14px 11px 22px; border-radius: 30px;
-    background: #2c3e50; color: #f4ecd8;
-    font-family: 'Lora', serif; font-size: 0.88rem;
-    box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+    display: flex; align-items: center; gap: .8rem;
+    padding: .4rem .5rem .4rem 1.2rem; background: var(--fond); border: 2px solid var(--or);
+    border-radius: 14px 5px 13px 6px / 6px 13px 5px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.5);
     /* Au-dessus des fenêtres de la fiche (le panneau des états couvre tout l'écran d'un
        téléphone) : un « Annuler » que le doigt ne peut pas atteindre n'annule rien. */
     opacity: 0; pointer-events: none; z-index: 100019;
@@ -3471,12 +3469,7 @@ body.theme-dark #rules-search { background: #2a2118; }
 }
 #app-toast-undo.is-on { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 #app-toast-undo .undo-label { min-width: 0; overflow-wrap: break-word; }
-#app-toast-undo .undo-btn {
-    flex: 0 0 auto; background: var(--accent-color); color: #2a1c08;
-    border: none; border-radius: 20px; padding: 6px 15px; cursor: pointer;
-    font-family: 'Cinzel', serif; font-weight: bold; font-size: 0.82rem;
-}
-#app-toast-undo .undo-btn:hover { filter: brightness(1.12); }
+#app-toast-undo .undo-btn { flex: 0 0 auto; }
 
 /* ---------- Sélecteur d'édition (page Règles) ---------- */
 .rules-edition option:disabled { color: #9a8a70; font-style: italic; }
@@ -3550,21 +3543,11 @@ body.theme-dark .srd-auto-sub { color: #b6a484; }
 .rw-table caption { caption-side: top; text-align: left; padding: 0 0 4px; font-family: 'Cinzel', serif; font-weight: 600; color: var(--primary-color); }
 .rw-table .rw-tgroup { font-style: italic; color: var(--ink-muted); background: var(--panel-1); }
 
-/* =====================================================
-   Éditeur de contenu personnel (#homebrew-screen)
-   ===================================================== */
 
 body.theme-dark .rules-filters { background: rgba(255,255,255,0.04); border-color: rgba(196,155,53,0.22); }
-body.theme-dark .rules-th,
-body.theme-dark .hb-table th { background: #241d17; color: var(--accent-color); }
-body.theme-dark .rules-filter > span,
-body.theme-dark .hb-lbl, body.theme-dark .hb-lbl-sm,
-body.theme-dark .hb-form h2 { color: var(--accent-color); }
-body.theme-dark .rw-perso-line,
-body.theme-dark .hb-note,
-body.theme-dark .hb-table .hb-auto { color: #b6a484; }
-body.theme-dark .hb-named-row,
-body.theme-dark .hb-chip { background: rgba(255,255,255,0.05); border-color: rgba(196,155,53,0.22); }
+body.theme-dark .rules-th { background: #241d17; color: var(--accent-color); }
+body.theme-dark .rules-filter > span { color: var(--accent-color); }
+body.theme-dark .rw-perso-line { color: #b6a484; }
 
 /* =====================================================
    Armes & sac à dos — objets magiques, charges, jets d'attaque
@@ -7060,10 +7043,10 @@ body.theme-dark .dc-path, body.theme-dark .dt-card, body.theme-dark #discover-of
 }
 
 /* =====================================================
-   TOASTS SUR PARCHEMIN (toasts.js)
-   Messages de l'application en bas, murmures des secrets en haut. Même
-   rouleau : le type d'un message (réussite, info, erreur) teinte son sceau,
-   l'humeur d'un secret teinte tout le parchemin.
+   NOTIFICATIONS (toasts.js), aux couleurs du modèle commun (style-modele.css)
+   Messages de l'application en bas, murmures des secrets en haut.
+   Le type d'un message (réussite, info, erreur) teinte son cadre et son dessin,
+   l'humeur d'un secret teinte tout le cadre.
    ===================================================== */
 .tst-pile {
     position: fixed; left: 50%; transform: translateX(-50%);
@@ -7074,55 +7057,41 @@ body.theme-dark .dc-path, body.theme-dark .dt-card, body.theme-dark #discover-of
 .tst-pile-bas { bottom: 92px; z-index: 100020; flex-direction: column-reverse; transition: bottom .25s ease; }
 /* La barre « Annuler » d'une suppression occupe le même endroit : les messages montent au-dessus. */
 body.undo-visible .tst-pile-bas { bottom: 158px; }
-.tst {
-    --m1: #f6ead0; --m2: #dcc592; --m-encre: #3a2612; --m-bord: #8a6420; --m-sceau: #7a2828;
-    position: relative; width: 100%; box-sizing: border-box;
-    display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px;
+.bb.tst {
+    position: relative; width: auto; max-width: 100%; box-sizing: border-box;
+    display: flex; align-items: center; gap: .8rem; padding: .7rem 1.3rem .7rem 1rem;
     pointer-events: auto; cursor: pointer; text-align: left;
-    color: var(--m-encre); background: linear-gradient(180deg, var(--m1), var(--m2));
-    border: 1px solid var(--m-bord); border-radius: 6px;
-    box-shadow: 0 16px 36px rgba(0,0,0,.45), inset 0 0 24px rgba(0,0,0,.14);
-    transform-origin: 50% 0; animation: tstIn .55s cubic-bezier(.2,.9,.3,1.2) both;
+    background: var(--fond); border: 2px solid var(--m-bord, var(--or));
+    border-radius: 14px 5px 13px 6px / 6px 13px 5px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.5);
+    animation: tstIn .3s cubic-bezier(.2,.9,.3,1) both;
 }
-.tst::before, .tst::after {
-    content: ''; position: absolute; left: -7px; right: -7px; height: 9px; border-radius: 6px;
-    background: linear-gradient(180deg, var(--m-bord), rgba(0,0,0,.45)); box-shadow: 0 2px 4px rgba(0,0,0,.3);
-}
-.tst::before { top: -5px; }
-.tst::after { bottom: -5px; }
-.tst-sceau {
-    flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-    font-size: 1.2rem; font-weight: 700; line-height: 1; color: #fff6e0;
-    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), transparent 45%), var(--m-sceau);
-    box-shadow: 0 0 0 3px rgba(0,0,0,.15), 0 4px 10px rgba(0,0,0,.35);
-}
-.tst-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tst-titre { font-family: 'Cinzel', Georgia, serif; font-size: .66rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; opacity: .72; }
-.tst-phrase { font-family: 'Lora', Georgia, serif; font-style: italic; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
-.tst.sort { animation: tstOut .38s ease-in forwards; }
-.tst-pile-bas .tst { transform-origin: 50% 100%; animation-name: tstInBas; }
-.tst-pile-bas .tst.sort { animation-name: tstOutBas; }
+.tst-sceau { flex: none; display: grid; place-items: center; font-size: 1.4rem; line-height: 1; color: var(--m-bord, var(--or)); }
+.tst-sceau svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tst-texte { display: flex; flex-direction: column; min-width: 0; }
+.tst-titre { font: 1rem var(--bb-capitales); opacity: .85; }
+.tst-phrase { font-size: 1.12rem; line-height: 1.35; overflow-wrap: anywhere; }
+.tst.sort { animation: tstOut .3s ease-in forwards; }
+.tst-pile-bas .bb.tst { animation-name: tstInBas; }
+.tst-pile-bas .bb.tst.sort { animation: tstOutBas .3s ease-in forwards; }
 /* Types des messages de l'application */
-.tst.t-reussite { --m-sceau: #3d7a3d; }
-.tst.t-erreur { --m1: #f6e0d6; --m2: #deb8a4; --m-bord: #9b2f35; --m-sceau: #8a1c26; }
+.tst.t-reussite { --m-bord: var(--reussite); }
+.tst.t-erreur { --m-bord: var(--sang); }
 /* Humeurs des secrets */
-.tst.h-nuit { --m1: #232a5a; --m2: #11153a; --m-encre: #ece9ff; --m-bord: #9189e0; --m-sceau: #3a3f86; }
-.tst.h-sang { --m1: #420f16; --m2: #1e0508; --m-encre: #fde6e3; --m-bord: #c24a54; --m-sceau: #8a1c26; }
-.tst.h-or { --m1: #402e10; --m2: #1c1306; --m-encre: #fff2d2; --m-bord: #e6bc58; --m-sceau: #b8862a; }
-.tst.h-arcane { --m1: #12305a; --m2: #08172c; --m-encre: #e4f3ff; --m-bord: #74bcff; --m-sceau: #2a5c9a; }
-.tst.h-poison { --m1: #17361d; --m2: #08190c; --m-encre: #e8ffe2; --m-bord: #94e070; --m-sceau: #2f6a2a; }
-@keyframes tstIn { 0% { opacity: 0; transform: translateY(-14px) scaleY(.15); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes tstOut { to { opacity: 0; transform: translateY(-10px) scaleY(.4); } }
-@keyframes tstInBas { 0% { opacity: 0; transform: translateY(14px) scaleY(.15); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes tstOutBas { to { opacity: 0; transform: translateY(10px) scaleY(.4); } }
+body .bb.tst.h-nuit { --fond: #1d234c; --encre: #ece9ff; --m-bord: #9189e0; }
+body .bb.tst.h-sang { --fond: #330b11; --encre: #fde6e3; --m-bord: #c24a54; }
+body .bb.tst.h-or { --fond: #33240c; --encre: #fff2d2; --m-bord: #e6bc58; }
+body .bb.tst.h-arcane { --fond: #0f2747; --encre: #e4f3ff; --m-bord: #74bcff; }
+body .bb.tst.h-poison { --fond: #122b17; --encre: #e8ffe2; --m-bord: #94e070; }
+@keyframes tstIn { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes tstOut { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes tstInBas { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tstOutBas { to { opacity: 0; transform: translateY(10px); } }
 @media (max-width: 700px) {
     .tst-pile { gap: 12px; }
-    .tst { padding: 10px 16px 10px 10px; gap: 12px; }
-    .tst-sceau { width: 36px; height: 36px; font-size: 1.05rem; }
-    .tst-phrase { font-size: .93rem; }
+    .tst-phrase { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .tst, .tst.sort, .tst-pile-bas .tst, .tst-pile-bas .tst.sort { animation: none !important; }
+    .bb.tst { animation: none !important; }
     .tst-pile-bas { transition: none; }
 }
 
@@ -7170,21 +7139,10 @@ body.theme-dark .sync-etat[data-etat="hors-ligne"] { color: #cbbfa8; background:
 .maj-bandeau {
     position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 100035;
     display: flex; align-items: center; gap: 12px;
-    max-width: calc(100vw - 24px); padding: 9px 10px 9px 16px;
-    border-radius: 12px; border: 1px solid rgba(196, 155, 53, .45);
-    background: linear-gradient(160deg, #2a211a, #1b1611); color: #f6ecd6;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
-    font-family: 'Lora', Georgia, serif; font-size: .9rem;
+    max-width: calc(100vw - 24px); padding: .5rem .6rem .5rem 1.2rem;
+    background: var(--fond); border: 2px solid var(--or);
+    border-radius: 14px 5px 13px 6px / 6px 13px 5px 14px; box-shadow: 0 12px 30px rgba(0,0,0,.45);
 }
-.maj-btn {
-    min-height: 36px; padding: 6px 14px; border-radius: 9px;
-    border: 1px solid rgba(196, 155, 53, .5);
-    background: linear-gradient(180deg, var(--primary-hover, #9c3333), var(--primary-color, #7A2828));
-    color: #f2d99a; font-family: 'Cinzel', Georgia, serif; font-size: .8rem; font-weight: 600; cursor: pointer;
-}
-.maj-btn:disabled { opacity: .5; cursor: progress; }
-.maj-plus-tard { min-height: 36px; padding: 4px 8px; background: none; border: 0; color: inherit; font-size: 1rem; line-height: 1; cursor: pointer; opacity: .7; }
-.maj-btn:focus-visible, .maj-plus-tard:focus-visible { outline: 2px solid var(--accent-color, #C49B35); outline-offset: 2px; }
 /* Les murmures des secrets se rangent sous le bandeau, jamais dessous. */
 body.maj-visible .tst-pile-haut { top: 76px; }
 @media (max-width: 700px) {
@@ -8122,6 +8080,7 @@ body.theme-dark .auth-ou::before, body.theme-dark .auth-ou::after { background: 
    Un visiteur n'a ni menu ☰ ni contenu perso à éditer.
    ============================================================ */
 body.est-visiteur .settings-container,
+body.est-visiteur #rules-creer,
 body.est-visiteur #rules-homebrew { display: none !important; }
 /* Ni accueil ni fiche derrière la vitrine : script.js montre l'accueil au démarrage,
    avant qu'auth.js ait constaté qu'il n'y a personne (l'écran de chargement le

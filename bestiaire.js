@@ -4,8 +4,8 @@
 // Chargé à la demande : au clic sur « 📖 Bestiaire » du module Compagnons, ou
 // sur 📖 d'une carte de compagnon (la remplir depuis une créature).
 //
-// Les créatures viennent de SRD.category('monsters'), donc de « Mon contenu » :
-// le site n'en livre aucune.
+// Les créatures viennent de SRD.category('monsters'), donc du document officiel gratuit
+// et de « Mon contenu ».
 //
 // Ce qui est recopié : nom, CA, PV, vitesse, les six caractéristiques et les
 // attaques. Une attaque est une action dont le texte donne un bonus au

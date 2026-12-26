@@ -34,9 +34,11 @@
         });
         // AideDD : le texte d'ambiance suit les actions sans titre. On lui en donne un.
         if (doc.querySelector('.carac, .car1')) doc.querySelectorAll('.description').forEach(e => { if (e.textContent.trim()) e.prepend('Description\n'); });
+        doc.querySelectorAll('td br, th br').forEach(e => e.replaceWith(' '));
         doc.querySelectorAll('br').forEach(e => e.replaceWith('\n'));
         doc.querySelectorAll('li').forEach(e => { e.prepend('\n• '); });
-        doc.querySelectorAll('td, th').forEach(e => { if (e.nextElementSibling) e.append(' | '); });
+        // Une ligne de tableau tient sur une ligne : « 5 | +3 | Attaque supplémentaire »
+        doc.querySelectorAll('tr').forEach(e => { if (!e.querySelector('table')) e.textContent = [...e.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' | '); });
         doc.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, li, ul, ol, tr, table, section, article, header, footer, blockquote, dt, dd').forEach(e => { e.prepend('\n'); e.append('\n'); });
         return doc.body.textContent;
     }
@@ -49,6 +51,9 @@
 
     // Une ligne ne peut pas finir là-dessus : la phrase continue dessous.
     const FIN_OUVERTE = /([,(]|(^|[\s'])(de|du|des|un|une|le|la|les|a|au|aux|et|ou|par|en|avec|pour|sur|dans|votre|sa|son|ses))$/;
+
+    // « Armes : … », « Coût : … » : une nouvelle case commence, on ne recolle pas.
+    const CASE = /^(armures?|armes?|outils?|jets? de sauvegarde|competences?|maitrises? [^:]{0,30}|equipement|langues?|don|des? de vie|dv|cout|prix|poids|degats|proprietes?|prerequis) ?:/;
 
     function nettoyer(brut) {
         let t = String(brut || '').replace(/\r\n?/g, '\n');
@@ -104,7 +109,7 @@
             if (coupe && /^\p{Ll}/u.test(l)) {
                 const garde = VRAI_TIRET.test(plat(coupe[1])) || APRES_TIRET.test(plat(l));
                 sorties[p] = coupe[1] + (garde ? '-' : '') + l;
-            } else if (!etiquette(l) && !caseMonstre(l) && !rubrique(l) && !rubrique(prec) && !/ de taille [^,]+, /.test(l) && !PLUS_HAUT.test(plat(l)) && !classesDe(l).length && !SOURCE.test(plat(l)) && !estNiveau(l) && !estNiveau(prec) && (/^\p{Ll}/u.test(l) && !/[.!?:]$/.test(prec) || FIN_OUVERTE.test(plat(prec))
+            } else if (!CASE.test(plat(l)) && !etiquette(l) && !caseMonstre(l) && !rubrique(l) && !rubrique(prec) && !/ de taille [^,]+, /.test(l) && !PLUS_HAUT.test(plat(l)) && !classesDe(l).length && !SOURCE.test(plat(l)) && !estNiveau(l) && !estNiveau(prec) && (/^\p{Ll}/u.test(l) && !/[.!?:]$/.test(prec) || FIN_OUVERTE.test(plat(prec))
                 || (texteCoupe && prec.length >= 45 && !/[.!?:;»)…]$/.test(prec)))) sorties[p] = prec + ' ' + l;
             else sorties.push(l);
         });
@@ -138,7 +143,7 @@
         artificer: 'Artificier', bard: 'Barde', cleric: 'Clerc', druid: 'Druide', sorcerer: 'Ensorceleur', wizard: 'Magicien', warlock: 'Occultiste', ranger: 'Rôdeur'
     };
     const PLUS_HAUT = /^(aux? niveaux? superieurs?|a plus haut niveau|a un niveau superieur|(utilise[rz] un )?emplacement(s)?( de sorts?)? de niveau(x)? superieur(s)?|amelioration (du |de )?(sort mineur|tour de magie)|at higher levels?|using a higher-level spell slot|cantrip upgrade)\s*[.:–-]?\s*/;
-    const SOURCE = /^(source\b.*|.*\b(player's handbook|manuel des joueurs|livre des joueurs|basic rules|dungeon master's guide|xanathar|tasha|elemental evil|sword coast|monster manual|manuel des monstres|bestiaire)\b.*|.*\((srd|br)\b[^)]*\)|srd ?[\d.]*|p(age|\.)? ?\d+)$/;
+    const SOURCE = /^(source ?(?::.*)?|.*\b(player's handbook|manuel des joueurs|livre des joueurs|basic rules|dungeon master's guide|xanathar|tasha|elemental evil|sword coast|monster manual|manuel des monstres|bestiaire)\b.*|.*\((srd|br)\b[^)]*\)|srd ?[\d.]*|p(age|\.)? ?\d+)$/;
 
     function etiquette(ligne) {
         const p = plat(ligne);
@@ -331,5 +336,6 @@
         return nettoyer(html ? depuisHtml(html) : donnees.getData('text/plain'));
     }
 
-    window.CollerTexte = { nettoyer, depuisHtml, duPressePapiers, lireSort, lireMonstre };
+    window.CollerTexte = { nettoyer, depuisHtml, duPressePapiers, lireSort, lireMonstre,
+        outils: { plat, titre, pouvoir, nettoyer, SOURCE } };        // pour coller-contenu.js
 })();
